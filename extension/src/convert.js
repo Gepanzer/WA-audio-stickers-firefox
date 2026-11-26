@@ -48,12 +48,12 @@
       v.onloadeddata = async () => {
         clearTimeout(timer);
         // Algunos videos recortados conservan marcas de tiempo que no empiezan en 0
-        // (p. ej. empiezan en 130 s). Chrome se posiciona en el primer cuadro: ese es el desfase.
+        // (p. ej. empiezan en 130 s). Chromium se posiciona en el primer cuadro: ese es el desfase.
         v._waasOffset = Number.isFinite(v.currentTime) ? v.currentTime : 0;
         if (v.readyState < 4) {
           await new Promise((r) => { const t = setTimeout(r, 5000); v.addEventListener("canplaythrough", () => { clearTimeout(t); r(); }, { once: true }); });
         }
-        // Chrome solo corrige la duración cuando llega al final del archivo: se salta al final
+        // Chromium solo corrige la duración cuando llega al final del archivo: se salta al final
         // mientras la duración siga creciendo, y luego se vuelve al inicio.
         const seekWait = (t) => new Promise((r) => {
           const to = setTimeout(r, 3000);
@@ -138,7 +138,7 @@
       const slots = new Array(n);
       const snap = makeSnapper(side, mode);
       let next = 0, last = null, pendingFirst = 0, done = false, presented = 0;
-      // El elemento se adjunta al documento (casi invisible) para que Chrome componga sus cuadros.
+      // El elemento se adjunta al documento (casi invisible) para que el navegador componga sus cuadros.
       v.style.cssText = "position:fixed;right:0;bottom:0;width:4px;height:4px;opacity:0.01;pointer-events:none;z-index:-1";
       document.body.appendChild(v);
       let watchdog = setTimeout(() => finish(new Error("La reproducción no entregó cuadros")), 4000);
@@ -260,7 +260,7 @@
   }
 
   async function openDecoder(file) {
-    if (typeof ImageDecoder === "undefined") throw new Error("Este navegador no puede leer GIF animados (falta ImageDecoder). Usa Chrome o Edge actualizados.");
+    if (typeof ImageDecoder === "undefined") throw new Error("Este navegador no puede leer GIF animados (falta ImageDecoder). Actualiza Firefox a 133+, Chrome o Edge.");
     const type = imageType(file);
     if (!(await ImageDecoder.isTypeSupported(type))) throw new Error("El navegador no puede leer imágenes " + type);
     const dec = new ImageDecoder({ data: await file.arrayBuffer(), type });
@@ -407,7 +407,7 @@
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     const blob = await canvas.convertToBlob({ type: "image/webp", quality });
-    if (blob.type !== "image/webp") throw new Error("Este navegador no puede generar WebP (devolvió " + blob.type + "). Usa Chrome o Edge.");
+    if (blob.type !== "image/webp") throw new Error("Este navegador no puede generar WebP (devolvió " + blob.type + "). Actualiza Firefox 140+, Chrome o Edge.");
     const bytes = new Uint8Array(await blob.arrayBuffer());
     const parts = readChunks(bytes).filter((c) => c.fourcc === "ALPH" || c.fourcc === "VP8 " || c.fourcc === "VP8L");
     if (!parts.some((c) => c.fourcc === "VP8 " || c.fourcc === "VP8L")) throw new Error("WebP sin datos de imagen");
@@ -622,7 +622,7 @@
   }
 
   async function encodeOpus(pcm, bitrate = 32000) {
-    if (typeof AudioEncoder === "undefined") throw new Error("Este navegador no tiene WebCodecs (AudioEncoder). Usa Chrome o Edge actualizados.");
+    if (typeof AudioEncoder === "undefined") throw new Error("Este navegador no tiene WebCodecs (AudioEncoder). Actualiza Firefox a 130+, Chrome o Edge.");
     const base = { codec: "opus", sampleRate: SAMPLE_RATE, numberOfChannels: 1, bitrate };
     const candidates = [
       { ...base, bitrateMode: "variable", opus: { frameDuration: 20000, complexity: 10, application: "voip", signal: "voice" } },

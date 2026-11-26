@@ -3,6 +3,7 @@
 /*
 !/.gitignore
 !/.gitattributes
+!/build.ps1
 !/README.md
 !/LICENSE.md
 !/.github/

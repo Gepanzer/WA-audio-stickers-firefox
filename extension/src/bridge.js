@@ -1,7 +1,8 @@
 // Puente (mundo aislado de la extensión):
-// - guarda el registro en chrome.storage.local (sobrevive a recargas, se ve en la página de registro);
+// - guarda el registro en storage.local (sobrevive a recargas, se ve en la página de registro);
 // - pasa a la página la orden de abrir el panel (botón de la extensión) y avisa al fondo.
 (() => {
+  const api = globalThis.browser ?? globalThis.chrome;
   const MAX_ENTRIES = 5000;
   let queue = [];
   let timer = null;
@@ -12,13 +13,12 @@
     const batch = queue;
     queue = [];
     if (!batch.length) return writing;
-    writing = writing.then(() => new Promise((resolve) => {
-      chrome.storage.local.get({ log: [] }, (res) => {
-        let log = (res.log || []).concat(batch);
-        if (log.length > MAX_ENTRIES) log = log.slice(log.length - MAX_ENTRIES);
-        chrome.storage.local.set({ log }, resolve);
-      });
-    }));
+    writing = writing.catch(() => {}).then(async () => {
+      const res = await api.storage.local.get({ log: [] });
+      let log = (res.log || []).concat(batch);
+      if (log.length > MAX_ENTRIES) log = log.slice(log.length - MAX_ENTRIES);
+      await api.storage.local.set({ log });
+    });
     return writing;
   }
 
@@ -30,23 +30,38 @@
       queue.push(d.entry);
       if (!timer) timer = setTimeout(flush, 400);
     } else if (d.__waas === "getLog") {
-      flush().then(() => {
-        chrome.storage.local.get({ log: [] }, (res) => {
-          window.postMessage({ __waas: "logResponse", reqId: d.reqId, log: res.log || [] }, location.origin);
-        });
+      flush().then(async () => {
+        const res = await api.storage.local.get({ log: [] });
+        window.postMessage({ __waas: "logResponse", reqId: d.reqId, log: res.log || [] }, location.origin);
       });
+    } else if (d.__waas === "getLang") {
+      api.storage.local.get({ lang: null }).then((res) => {
+        window.postMessage({ __waas: "langResponse", reqId: d.reqId, lang: res.lang || null }, location.origin);
+      }).catch(() => {
+        window.postMessage({ __waas: "langResponse", reqId: d.reqId, lang: null }, location.origin);
+      });
+    } else if (d.__waas === "setLang") {
+      if (d.lang === "es" || d.lang === "en") {
+        api.storage.local.set({ lang: d.lang }).catch(() => {});
+      }
     } else if (d.__waas === "clearLog") {
       queue = [];
-      writing = writing.then(() => new Promise((r) => chrome.storage.local.set({ log: [] }, r)));
+      writing = writing.catch(() => {}).then(() => api.storage.local.set({ log: [] }));
     } else if (d.__waas === "openLog") {
-      chrome.runtime.sendMessage({ waas: "openLog" }).catch(() => {});
+      api.runtime.sendMessage({ waas: "openLog" }).catch(() => {});
     } else if (d.__waas === "uiReady") {
-      chrome.runtime.sendMessage({ waas: "pageReady" }).catch(() => {});
+      api.runtime.sendMessage({ waas: "pageReady" }).catch(() => {});
     }
   });
 
-  chrome.runtime.onMessage.addListener((msg) => {
+  api.runtime.onMessage.addListener((msg) => {
     if (msg && msg.waas === "togglePanel") window.postMessage({ __waas: "togglePanel" }, location.origin);
+  });
+
+  api.storage.onChanged.addListener((changes) => {
+    if (changes.lang && changes.lang.newValue) {
+      window.postMessage({ __waas: "langChanged", lang: changes.lang.newValue }, location.origin);
+    }
   });
 
   window.addEventListener("pagehide", () => { flush(); });

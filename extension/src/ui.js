@@ -20,7 +20,7 @@
   header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
   h2 { margin: 0; font-size: 19px; }
   .muted { color: var(--muted); font-size: 12px; }
-  .hdr-r { display: flex; align-items: center; gap: 8px; flex: none; }
+  .hdr-r { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex: none; flex-wrap: wrap; }
   .kofi { display: inline-flex; align-items: center; gap: 4px; padding: 5px 13px; border-radius: 18px; background: #fff3cf; border: 1px solid #f2c14e;
           color: #7a4b00; font-size: 12.5px; font-weight: 700; text-decoration: none; white-space: nowrap; transition: background .12s, border-color .12s; }
   .panel.dark .kofi { background: rgba(255,196,60,.12); border-color: rgba(255,196,60,.45); color: #ffcf66; }
@@ -172,6 +172,19 @@
       setBusy(true);
       try { return await WAAS.run(name, () => fn(ac.signal)); } finally { G.abort = null; setBusy(false); }
     };
+    const requestLang = () => new Promise((resolve) => {
+      const reqId = Math.random().toString(36).slice(2);
+      const timer = setTimeout(() => { window.removeEventListener("message", onMsg); resolve(null); }, 1500);
+      function onMsg(ev) {
+        const d = ev.data;
+        if (ev.source !== window || !d || d.__waas !== "langResponse" || d.reqId !== reqId) return;
+        clearTimeout(timer);
+        window.removeEventListener("message", onMsg);
+        resolve(d.lang || null);
+      }
+      window.addEventListener("message", onMsg);
+      window.postMessage({ __waas: "getLang", reqId }, location.origin);
+    });
 
     // ============================================================ línea de tiempo con asas
     // kind "video": muestra el video y salta al cuadro donde quedan las asas.
@@ -942,15 +955,43 @@
       logBox);
 
     const closeBtn = h("button", { class: "close", title: "Cerrar", textContent: "×" });
+    const langBtn = h("button", { class: "sec", type: "button", "data-i18n-skip": "" });
+    const updateLangBtn = () => {
+      if (!WAAS.i18n) return;
+      langBtn.textContent = "🌐 " + WAAS.i18n.otherLabel();
+      langBtn.title = WAAS.i18n.current() === "es" ? "Cambiar a inglés" : "Switch to Spanish";
+    };
+    if (WAAS.i18n) {
+      langBtn.addEventListener("click", () => WAAS.i18n.toggle());
+      WAAS.i18n.onChange(updateLangBtn);
+      updateLangBtn();
+    } else {
+      langBtn.style.display = "none";
+    }
     const panel = h("div", { class: "panel" },
       h("header", null, h("div", null, h("h2", null, "Stickers con sonido"), h("div", { class: "muted" }, "Versión " + WAAS.VERSION + " · todo se procesa en tu navegador · máximo 1 MB por sticker")),
         h("div", { class: "hdr-r" },
           h("a", { class: "kofi", href: "https://ko-fi.com/shirtep", target: "_blank", rel: "noopener", title: "La extensión es gratis. Si te sirve, puedes apoyar el proyecto en Ko-fi.", textContent: "☕ Apoyar" }),
+          langBtn,
           closeBtn)),
       h("nav", { class: "tabs" }, tabBtns),
       G.forms.map((f) => f.el), tools);
     const overlay = h("div", { class: "overlay", style: "display:none" }, panel);
     root.append(overlay);
+
+    if (WAAS.i18n) {
+      WAAS.i18n.init({
+        root,
+        initialLang: store.get("waas-lang", null),
+        defaultLang: navigator.language.toLowerCase().startsWith("es") ? "es" : "en",
+        getStored: requestLang,
+        setStored: (lang) => {
+          store.set("waas-lang", lang);
+          window.postMessage({ __waas: "setLang", lang }, location.origin);
+        },
+        htmlLang: false
+      });
+    }
 
     const showEntry = (e) => {
       logBox.append(h("div", { class: e.level === "error" ? "e" : e.level === "warn" ? "w" : "" },
@@ -974,7 +1015,12 @@
     }
     const toggle = () => (overlay.style.display === "none" ? open() : close());
     window.addEventListener("message", (ev) => {
-      if (ev.source === window && ev.data && ev.data.__waas === "togglePanel") toggle();
+      if (ev.source !== window || !ev.data) return;
+      if (ev.data.__waas === "togglePanel") toggle();
+      else if (ev.data.__waas === "langChanged" && WAAS.i18n) {
+        store.set("waas-lang", ev.data.lang);
+        WAAS.i18n.setLang(ev.data.lang, false);
+      }
     });
     WAAS.togglePanel = toggle;
     closeBtn.addEventListener("click", close);

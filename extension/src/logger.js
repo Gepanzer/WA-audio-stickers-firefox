@@ -1,10 +1,10 @@
 // Registro de eventos y errores (se ejecuta en el mundo de la página).
-// Cada entrada se guarda en memoria y se envía a bridge.js, que la persiste en chrome.storage.
+// Cada entrada se guarda en memoria y se envía a bridge.js, que la persiste en storage.local.
 (() => {
   const WAAS = (window.WAAS = window.WAAS || {});
   if (WAAS.log) return;
 
-  WAAS.VERSION = "0.7.2";
+  WAAS.VERSION = "0.8.1";
   WAAS.sessionId = Math.random().toString(36).slice(2, 10);
   WAAS.entries = [];
   WAAS.activeRun = null; // id de la operación en curso (crear/enviar)
@@ -54,8 +54,8 @@
     WAAS.entries.push(entry);
     if (WAAS.entries.length > MAX_MEM) WAAS.entries.splice(0, WAAS.entries.length - MAX_MEM);
     try { window.postMessage({ __waas: "log", entry }, location.origin); } catch (e) { /* sin bridge */ }
-    // Solo console.debug: console.warn/error harían aparecer el evento en la página de errores de
-    // chrome://extensions como si fuera un fallo de la extensión. El nivel queda en el registro.
+    // Solo console.debug: console.warn/error harían aparecer el evento en la página de errores
+    // de extensiones del navegador como si fuera un fallo de la extensión. El nivel queda en el registro.
     console.debug("[WAAS]", level, event, entry.data ?? "");
     for (const l of listeners) { try { l(entry); } catch (e) { /* ignorar */ } }
     return entry;
@@ -88,10 +88,11 @@
   };
 
   // Errores globales: se registran si vienen de la extensión o si hay una operación en curso.
-  const EXT_MARK = "chrome-extension://";
+  const EXT_MARKS = ["chrome-extension://", "moz-extension://"];
+  const isExtSource = (s) => EXT_MARKS.some((m) => (s || "").includes(m));
   window.addEventListener("error", (ev) => {
     const stack = (ev.error && ev.error.stack) || "";
-    const fromExt = (ev.filename || "").startsWith(EXT_MARK) || stack.includes(EXT_MARK);
+    const fromExt = isExtSource(ev.filename) || isExtSource(stack);
     if (!fromExt && !WAAS.activeRun) return;
     log("error", fromExt ? "error-global-extension" : "error-global-pagina", {
       message: ev.message, file: ev.filename, line: ev.lineno, col: ev.colno, error: ev.error,
@@ -100,7 +101,7 @@
   window.addEventListener("unhandledrejection", (ev) => {
     const r = ev.reason;
     const stack = (r && r.stack) || "";
-    const fromExt = stack.includes(EXT_MARK);
+    const fromExt = isExtSource(stack);
     if (!fromExt && !WAAS.activeRun) return;
     log("error", fromExt ? "promesa-rechazada-extension" : "promesa-rechazada-pagina", { reason: r });
   });

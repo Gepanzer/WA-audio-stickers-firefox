@@ -1,6 +1,31 @@
+const api = globalThis.browser ?? globalThis.chrome;
 const $ = (id) => document.getElementById(id);
 let onlyErrors = false;
 let entries = [];
+
+const langBtn = $("lang");
+const updateLangBtn = (lang) => {
+  langBtn.textContent = lang === "es" ? "🌐 English" : "🌐 Español";
+  langBtn.title = lang === "es" ? "Switch to English" : "Cambiar a español";
+};
+if (WAAS.i18n) {
+  langBtn.addEventListener("click", () => WAAS.i18n.toggle());
+  WAAS.i18n.onChange(updateLangBtn);
+  WAAS.i18n.init({
+    root: document.body,
+    initialLang: localStorage.getItem("waas-lang"),
+    defaultLang: navigator.language.toLowerCase().startsWith("es") ? "es" : "en",
+    getStored: () => api.storage.local.get({ lang: null }).then((res) => res.lang),
+    setStored: (lang) => {
+      try { localStorage.setItem("waas-lang", lang); } catch (e) { /* sin almacenamiento */ }
+      return api.storage.local.set({ lang });
+    },
+    htmlLang: true
+  });
+  updateLangBtn(WAAS.i18n.current());
+} else {
+  langBtn.style.display = "none";
+}
 
 function render() {
   const box = $("log");
@@ -20,11 +45,11 @@ function render() {
 }
 
 function load() {
-  chrome.storage.local.get({ log: [] }, (res) => { entries = res.log || []; render(); });
+  api.storage.local.get({ log: [] }).then((res) => { entries = res.log || []; render(); });
 }
 
 $("dl").addEventListener("click", () => {
-  const content = JSON.stringify({ exportado: new Date().toISOString(), version: chrome.runtime.getManifest().version, ua: navigator.userAgent, entradas: entries }, null, 1);
+  const content = JSON.stringify({ exportado: new Date().toISOString(), version: api.runtime.getManifest().version, ua: navigator.userAgent, entradas: entries }, null, 1);
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([content], { type: "application/json" }));
   a.download = "registro-stickers-con-sonido-" + new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19) + ".json";
@@ -41,8 +66,15 @@ $("errors").addEventListener("click", () => {
   render();
 });
 $("clear").addEventListener("click", () => {
-  if (!confirm("¿Borrar todo el registro?")) return;
-  chrome.storage.local.set({ log: [] }, load);
+  const msg = WAAS.i18n ? WAAS.i18n.t("¿Borrar todo el registro?") : "¿Borrar todo el registro?";
+  if (!confirm(msg)) return;
+  api.storage.local.set({ log: [] }).then(load);
 });
-chrome.storage.onChanged.addListener((changes) => { if (changes.log) { entries = changes.log.newValue || []; render(); } });
+api.storage.onChanged.addListener((changes) => {
+  if (changes.log) { entries = changes.log.newValue || []; render(); }
+  if (changes.lang && changes.lang.newValue && WAAS.i18n && changes.lang.newValue !== WAAS.i18n.current()) {
+    try { localStorage.setItem("waas-lang", changes.lang.newValue); } catch (e) { /* sin almacenamiento */ }
+    WAAS.i18n.setLang(changes.lang.newValue, false);
+  }
+});
 load();

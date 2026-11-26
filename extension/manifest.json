@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Stickers con sonido",
-  "version": "0.7.2",
-  "description": "Crea stickers con sonido a partir de un video, una imagen o un GIF y envíalos desde WhatsApp Web. Extensión no oficial.",
+  "version": "0.8.1",
+  "description": "Crea stickers con sonido a partir de un video, una imagen o un GIF y envíalos desde WhatsApp Web. Extensión no oficial. Para Firefox 140+ y Floorp.",
   "icons": {
     "16": "icons/icono-16.png",
     "32": "icons/icono-32.png",
@@ -11,7 +11,16 @@
   },
   "permissions": ["storage"],
   "host_permissions": ["https://web.whatsapp.com/*"],
-  "background": { "service_worker": "background.js" },
+  "background": {
+    "scripts": ["background.js"]
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "wa-audio-stickers-firefox@gepanzer.github.io",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": { "required": ["none"] }
+    }
+  },
   "action": {
     "default_title": "Crear sticker con sonido",
     "default_icon": {
@@ -19,7 +28,10 @@
       "32": "icons/icono-32.png"
     }
   },
-  "options_page": "registro.html",
+  "options_ui": {
+    "page": "registro.html",
+    "open_in_tab": true
+  },
   "content_scripts": [
     {
       "matches": ["https://web.whatsapp.com/*"],
@@ -28,7 +40,7 @@
     },
     {
       "matches": ["https://web.whatsapp.com/*"],
-      "js": ["src/logger.js", "src/convert.js", "src/wa.js", "src/ui.js", "src/main.js"],
+      "js": ["src/logger.js", "src/i18n.js", "src/convert.js", "src/wa.js", "src/ui.js", "src/main.js"],
       "run_at": "document_idle",
       "world": "MAIN"
     }
