@@ -4,7 +4,7 @@
 
 <p align="center">Convierte un video, una imagen o un GIF en un <b>sticker con sonido</b> y envíalo desde <b>WhatsApp Web</b>.<br>Todo se procesa en tu navegador: nada se sube a otro servidor que no sea WhatsApp.</p>
 
-<p align="center"><a href="https://github.com/Gepanzer/WA-audio-stickers-firefox/releases/latest/download/stickers-con-sonido-firefox.xpi"><b>Descargar para Firefox / Floorp (.xpi)</b></a></p>
+<p align="center"><a href="https://github.com/Gepanzer/WA-audio-stickers-firefox/releases/download/v0.8.2/stickers-con-sonido-0.8.2-firefox.xpi"><b>Descargar para Firefox / Floorp (.xpi)</b></a></p>
 
 <p align="center"><sub>Fork no oficial de <a href="https://github.com/Shirtep/WA-audio-stickers">Shirtep/WA-audio-stickers</a>. El soporte para Firefox y Floorp fue hecho por <a href="https://github.com/Gepanzer">Gepanzer</a>.</sub></p>
 
@@ -31,7 +31,7 @@ La guía paso a paso con capturas para Firefox y Floorp se está preparando.
 
 Resumen:
 
-1. Descargá el XPI firmado de la [última versión](https://github.com/Gepanzer/WA-audio-stickers-firefox/releases/latest/download/stickers-con-sonido-firefox.xpi).
+1. Descargá el XPI firmado de la [última versión](https://github.com/Gepanzer/WA-audio-stickers-firefox/releases).
 2. Abre `about:addons`, pulsa el engranaje y elige **Instalar complemento desde archivo**.
 <img src="docs/img/paso1-modo-desarrollador.png">
 3. Selecciona el `.xpi`.
