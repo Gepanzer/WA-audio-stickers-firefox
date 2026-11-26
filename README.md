@@ -37,7 +37,7 @@ Resumen:
 3. Selecciona el `.xpi`.
 <img src="docs/img/paso2-cargar-sin-empaquetar.png">
 4.  En el diálogo “Añadir Stickers con sonido”, revisar los permisos y pulsar “Añadir”.
-<img src="docs/img/paso3-extension-instalada.png">
+<img src="docs/img/paso3-añadir-extension.png">
 5. Abre WhatsApp Web y recarga la pestaña.
 
 El XPI del release está firmado, así que se instala en Firefox normal y en Floorp sin cambiar preferencias. Si usás un XPI sin firmar, solo funciona en Floorp, ESR, Developer Edition y Nightly con `xpinstall.signatures.required=false`, o como complemento temporal en Firefox normal.
