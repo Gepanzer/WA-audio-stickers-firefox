@@ -27,10 +27,6 @@
 
 <!-- El maintainer del fork completará esta sección con la guía paso a paso para Firefox/Floorp y sus capturas. -->
 
-La guía paso a paso con capturas para Firefox y Floorp se está preparando.
-
-Resumen:
-
 1. Descargá el XPI firmado de la [última versión](https://github.com/Gepanzer/WA-audio-stickers-firefox/releases).
 2. Abre `about:addons`, pulsa el engranaje y elige **Instalar complemento desde archivo**.
 <img src="docs/img/paso1-modo-desarrollador.png">
