@@ -4,7 +4,9 @@
 
 <p align="center">Convierte un video, una imagen o un GIF en un <b>sticker con sonido</b> y envíalo desde <b>WhatsApp Web</b>.<br>Todo se procesa en tu navegador: nada se sube a otro servidor que no sea WhatsApp.</p>
 
-<p align="center"><a href="https://github.com/Gepanzer/WA-audio-stickers-firefox/releases/download/v0.8.2/stickers-con-sonido-0.8.2-firefox.xpi"><b>Descargar para Firefox / Floorp (.xpi)</b></a></p>
+<p align="center"><a href="https://addons.mozilla.org/en-US/firefox/addon/stickers-con-sonido/"><b>Instalar desde la tienda de Firefox (recomendado)</b></a></p>
+
+<p align="center"><a href="https://github.com/Gepanzer/WA-audio-stickers-firefox/releases/download/v0.8.2/stickers-con-sonido-0.8.2-firefox.xpi">Descargar el .xpi desde GitHub Releases</a></p>
 
 <p align="center"><sub>Fork no oficial de <a href="https://github.com/Shirtep/WA-audio-stickers">Shirtep/WA-audio-stickers</a>. El soporte para Firefox y Floorp fue hecho por <a href="https://github.com/Gepanzer">Gepanzer</a>.</sub></p>
 
@@ -25,7 +27,14 @@
 
 ## Instalación
 
+Hay dos formas de instalarla:
+
+- **Desde la tienda de Firefox (recomendado):** abrí [la ficha en addons.mozilla.org](https://addons.mozilla.org/en-US/firefox/addon/stickers-con-sonido/) y pulsá **Agregar a Firefox**. Se instala sola y se actualiza automáticamente. También funciona en Floorp.
+- **Desde GitHub Releases:** descargá el `.xpi` firmado de la [última versión](https://github.com/Gepanzer/WA-audio-stickers-firefox/releases) e instalalo manualmente como se muestra abajo. Las actualizaciones son manuales.
+
 <!-- El maintainer del fork completará esta sección con la guía paso a paso para Firefox/Floorp y sus capturas. -->
+
+Instalación manual desde el `.xpi`:
 
 1. Descargá el XPI firmado de la [última versión](https://github.com/Gepanzer/WA-audio-stickers-firefox/releases).
 2. Abre `about:addons`, pulsa el engranaje y elige **Instalar complemento desde archivo**.
@@ -40,7 +49,7 @@ El XPI del release está firmado, así que se instala en Firefox normal y en Flo
 
 Una vez instalada, el XPI original ya no es necesario: Firefox guarda la extensión en el perfil del navegador. Podés borrar o mover el archivo desde el que la instalaste.
 
-**Actualizar:** descargá el XPI nuevo e instalalo encima. Tus ajustes se conservan.
+**Actualizar:** si la instalaste desde la tienda de Firefox, se actualiza sola. Si la instalaste desde el `.xpi`, descargá el nuevo e instalalo encima. Tus ajustes se conservan.
 
 **Desinstalar:** `about:addons` → **Stickers con sonido** → **Quitar**.
 
@@ -108,10 +117,10 @@ La extensión es solo para escritorio; no está probada en Firefox para Android.
 3. **Pulsas el icono y no pasa nada:** recarga la pestaña de WhatsApp Web (F5). Las pestañas abiertas antes de instalar o actualizar la extensión no tienen los scripts nuevos.
 4. **El panel muestra una versión vieja:** quitá todas las copias de **Stickers con sonido** en `about:addons`, instalá la última versión y recargá WhatsApp Web.
 5. **No aparece el botón de idioma:** necesitás la versión 0.8.1 o superior y el panel recargado. El botón está al lado de **☕ Apoyar**.
-6. **Firefox normal no instala el XPI:** usá el XPI firmado del release o la ficha de AMO. Los XPI sin firmar solo funcionan en Floorp/ESR/Developer Edition/Nightly con `xpinstall.signatures.required=false`, o como complemento temporal.
+6. **Firefox normal no instala el XPI:** usá la [ficha de la tienda de Firefox](https://addons.mozilla.org/en-US/firefox/addon/stickers-con-sonido/) o el XPI firmado del release. Los XPI sin firmar solo funcionan en Floorp/ESR/Developer Edition/Nightly con `xpinstall.signatures.required=false`, o como complemento temporal.
 7. **En Firefox no aparece el panel:** abre `about:addons` → **Stickers con sonido** → **Permisos** y activa el acceso a `web.whatsapp.com`.
 8. **Quien lo recibe ve «Recibiste un mensaje que no es compatible con tu versión de WhatsApp»:** el sticker se envió bien, pero su WhatsApp todavía no reproduce stickers con sonido. Tiene que actualizar WhatsApp desde la tienda de su celular.
-9. **Tienes una versión antigua:** descargá la [última versión](https://github.com/Gepanzer/WA-audio-stickers-firefox/releases/latest) e instalala encima.
+9. **Tienes una versión antigua:** si la instalaste desde la tienda de Firefox, actualizá desde `about:addons`. Si la instalaste desde el `.xpi`, descargá la [última versión](https://github.com/Gepanzer/WA-audio-stickers-firefox/releases/latest) e instalala encima.
 
 Si nada de esto lo resuelve, puede ser que tu WhatsApp Web sea distinto: WhatsApp no le da a todos la misma versión al mismo tiempo, y la extensión usa partes internas que pueden cambiar. En ese caso, repórtalo con el registro de diagnóstico.
 
