@@ -1,382 +1,768 @@
-// Traducción español/inglés del panel y de la página de registro.
-// El panel vive en el mundo de la página (MAIN), así que no usa browser.i18n:
-// traduce los textos del DOM y observa los cambios para cubrir el texto dinámico.
+// Internacionalización (es / en / pt) compartida entre el panel en WhatsApp Web y la página de registro.
 (() => {
   const WAAS = (window.WAAS = window.WAAS || {});
-  if (WAAS.i18n) return;
+  const LANG_KEY = "waas-lang";
+  // Para sumar un idioma: añadirlo aquí, en LANGS de bridge.js y su tabla en STRINGS.
+  const SUPPORTED = ["es", "en", "pt"];
+  WAAS.LANGS = SUPPORTED;
 
-  const EN = {
-    // Panel: cabecera y herramientas
-    "Stickers con sonido": "Stickers with sound",
-    "☕ Apoyar": "☕ Support",
-    "La extensión es gratis. Si te sirve, puedes apoyar el proyecto en Ko-fi.": "The extension is free. If it helps you, you can support the project on Ko-fi.",
-    "Cerrar": "Close",
-    "Herramientas de prueba (registro, diagnóstico)": "Test tools (log, diagnostics)",
-    "Diagnóstico": "Diagnostics",
-    "Guardar registro…": "Save log…",
-    "Ver registro completo": "View full log",
+  const STRINGS = {
+    es: {
+      // Encabezado y panel
+      "app.title": "Stickers con sonido",
+      "app.subtitle": "Versión {version} · todo se procesa en tu navegador · máximo 1\u00a0MB por sticker",
+      "app.kofi": "☕ Apoyar",
+      "app.kofiTitle": "La extensión es gratis. Si te sirve, puedes apoyar el proyecto en Ko-fi.",
+      "app.close": "Cerrar",
+      "app.langTitle": "Cambiar idioma",
 
-    // Pestañas y formularios
-    "Video": "Video",
-    "Imagen + audio": "Image + audio",
-    "Video o GIF + audio": "Video or GIF + audio",
-    "Un video con su propio sonido: se recorta el tramo y la imagen y el audio van juntos.": "A video with its own sound: trim the segment and the image and audio stay together.",
-    "Una imagen fija con el sonido que elijas. El sticker dura lo que dure el tramo de audio.": "A still image with the audio you choose. The sticker lasts as long as the audio segment.",
-    "Una animación (video sin su sonido, o un GIF) con el audio que elijas.": "An animation (video without its sound, or a GIF) with the audio you choose.",
-    "Tramo": "Segment",
-    "Imagen": "Image",
-    "Audio": "Audio",
-    "Animación": "Animation",
-    "Formato": "Format",
-    "Crear y enviar": "Create and send",
+      // Pestañas
+      "tab.video": "Video",
+      "tab.video.desc": "Un video con su propio sonido: se recorta el tramo y la imagen y el audio van juntos.",
+      "tab.image": "Imagen + audio",
+      "tab.image.desc": "Una imagen fija con el sonido que elijas. El sticker dura lo que dure el tramo de audio.",
+      "tab.mix": "Video o GIF + audio",
+      "tab.mix.desc": "Una animación (video sin su sonido, o un GIF) con el audio que elijas.",
+      "tab.silent": "Sin sonido",
+      "tab.silent.desc": "Un video o GIF sin sonido: sticker animado normal, sin audio. El video se recorta y el GIF se usa completo.",
 
-    // Selector de archivos y recortador
-    "Elegir video…": "Choose video…",
-    "Elegir imagen…": "Choose image…",
-    "Elegir audio…": "Choose audio…",
-    "Elegir video o GIF…": "Choose video or GIF…",
-    "Cualquier video con sonido.": "Any video with sound.",
-    "JPG, PNG, WebP… (una foto, un dibujo, un meme).": "JPG, PNG, WebP… (a photo, a drawing, a meme).",
-    "MP3, M4A, OGG, WAV… o un video del que tomar el sonido.": "MP3, M4A, OGG, WAV… or a video to take the sound from.",
-    "Un video (su sonido se ignora) o un GIF animado.": "A video (its sound is ignored) or an animated GIF.",
-    "Elige de dónde a dónde suena. Arrastra las asas o escribe los segundos.": "Choose where it sounds from and to. Drag the handles or type the seconds.",
-    "Elige el tramo de la animación. El sonido de este video no se usa.": "Choose the animation segment. This video's sound is not used.",
-    "Arrastra las asas verdes: el video muestra el cuadro donde quedan. Haz clic o arrastra en la barra para mover el cursor.": "Drag the green handles: the video shows the frame where they land. Click or drag on the bar to move the cursor.",
-    "Inicio del tramo (arrastra)": "Segment start (drag)",
-    "Fin del tramo (arrastra)": "Segment end (drag)",
-    "Haz clic o arrastra para moverte": "Click or drag to move",
-    "▶ Tramo": "▶ Segment",
-    "▶ Desde el cursor": "▶ From cursor",
-    "▶ Final del tramo": "▶ End of segment",
-    "⤓ cursor": "⤓ cursor",
-    "Usar la posición del cursor como inicio": "Use cursor position as start",
-    "Usar la posición del cursor como fin": "Use cursor position as end",
-    "Inicio": "Start",
-    "Fin": "End",
-    "Un cuadro antes": "One frame earlier",
-    "Un cuadro después": "One frame later",
-    "imagen elegida": "selected image",
-    "GIF elegido": "selected GIF",
-    "vista previa del sticker": "sticker preview",
+      // Secciones
+      "sec.video": "Video",
+      "sec.trim": "Tramo",
+      "sec.image": "Imagen",
+      "sec.audio": "Audio",
+      "sec.animation": "Animación",
+      "sec.format": "Formato",
+      "sec.createSend": "Crear y enviar",
 
-    // Formato
-    "Encuadre": "Frame",
-    "Ajustar (bordes transparentes)": "Fit (transparent borders)",
-    "Recortar (llenar el cuadro)": "Crop (fill frame)",
-    "Calcular opciones": "Calculate options",
-    "Algo cambió: vuelve a calcular las opciones.": "Something changed: recalculate the options.",
-    "cabe": "fits",
-    "cabe bajando la calidad": "fits with lower quality",
-    "✕ supera 1 MB (WhatsApp lo rechaza)": "✕ exceeds 1 MB (WhatsApp rejects it)",
-    "★ recomendada · valores en KB": "★ recommended · values in KB",
-    "Compensar desfase (ms)": "Compensate offset (ms)",
-    "Normalmente 0. Si en algún celular el audio va atrasado, la imagen esperará este tiempo.": "Normally 0. If audio is delayed on some phones, the image will wait this long.",
-    "Enviar como imagen fija (experimental)": "Send as still image (experimental)",
-    "Por defecto la imagen se envía como un sticker animado de un solo cuadro que dura lo que el audio, igual que los stickers con sonido conocidos. Marca esto para probar si WhatsApp también acepta el sonido en un sticker fijo.": "By default the image is sent as a one-frame animated sticker that lasts as long as the audio, like known sound stickers. Check this to test if WhatsApp also accepts sound on a still sticker.",
-    "Avanzado": "Advanced",
-    "Lee el tramo una vez y estima el peso de cada combinación.": "Reads the segment once and estimates the size of each combination.",
-    "No disponible para este tramo": "Not available for this segment",
-    "Ninguna combinación cabe en 1 MB: acorta el tramo.": "No combination fits in 1 MB: shorten the segment.",
+      // Trimmer
+      "trim.startHandle": "Inicio del tramo (arrastra)",
+      "trim.endHandle": "Fin del tramo (arrastra)",
+      "trim.trackTitle": "Haz clic o arrastra para moverte",
+      "trim.playSeg": "▶ Tramo",
+      "trim.playCur": "▶ Desde el cursor",
+      "trim.playEnd": "▶ Final del tramo",
+      "trim.useCursor": "⤓ cursor",
+      "trim.useCursorStart": "Usar la posición del cursor como inicio",
+      "trim.useCursorEnd": "Usar la posición del cursor como fin",
+      "trim.start": "Inicio",
+      "trim.end": "Fin",
+      "trim.prevFrame": "Un cuadro antes",
+      "trim.nextFrame": "Un cuadro después",
+      "trim.cursor": "cursor {time}",
+      "trim.duration": "duración {time}",
+      "trim.hintVideo": "Arrastra las asas verdes: el video muestra el cuadro donde quedan. Haz clic o arrastra en la barra para mover el cursor.",
+      "trim.hintAudio": "Elige de dónde a dónde suena. Arrastra las asas o escribe los segundos.",
+      "trim.hintMixVideo": "Elige el tramo de la animación. El sonido de este video no se usa.",
 
-    // Crear y enviar
-    "Datos del sticker (opcional): WhatsApp los muestra debajo del sticker. Se recuerdan.": "Sticker details (optional): WhatsApp shows them below the sticker. They are remembered.",
-    "Paquete": "Pack",
-    "Autor": "Author",
-    "Ej.: Mis memes": "E.g.: My memes",
-    "Ej.: tu nombre o apodo": "E.g.: your name or nickname",
-    "Crear sticker": "Create sticker",
-    "Crear sticker con los cambios": "Create sticker with changes",
-    "✓ Sticker creado": "✓ Sticker created",
-    "Cancelar": "Cancel",
-    "Cancelado": "Cancelled",
-    "▶ Ver y oír juntos": "▶ Watch and listen together",
-    "Enviar al chat abierto": "Send to open chat",
-    "Enviar al chat abierto y abrir Reenviar": "Send to open chat and open Forward",
-    "Guardar en mi chat (Tú) y abrir Reenviar": "Save to my chat (You) and open Forward",
-    "Enviar": "Send",
-    "Descargar .webp y .ogg": "Download .webp and .ogg",
-    "Cambiaste algo después de crear este sticker. Pulsa «Crear sticker con los cambios»; si lo envías ahora, se envía la versión anterior.": "You changed something after creating this sticker. Click “Create sticker with changes”; if you send it now, the previous version is sent.",
-    "Sticker listo. Revisa la vista previa y envíalo.": "Sticker ready. Check the preview and send it.",
-    "Enviado.": "Sent.",
-    "Enviado. Elige en el diálogo los chats a los que reenviarlo.": "Sent. Choose the chats to forward it to in the dialog.",
+      // Recorte de video
+      "crop.label": "Recorte",
+      "crop.off": "Sin recorte",
+      "crop.free": "Libre",
+      "crop.square": "1:1",
+      "crop.reset": "Restablecer",
+      "crop.hint": "Arrastra el recuadro o sus esquinas sobre el video.",
 
-    // Ajuste de duración (pestaña 3)
-    "Que cada uno dure lo suyo": "Each lasts its own length",
-    "Repetir la animación hasta que termine el audio": "Repeat the animation until the audio ends",
-    "Dejar quieto el último cuadro hasta que termine el audio": "Hold the last frame until the audio ends",
-    "Si duran distinto": "If they have different lengths",
-    "▶ Probar juntos": "▶ Test together",
-    "Elige la animación y el audio para ver cuánto durará el sticker.": "Choose the animation and audio to see how long the sticker will last.",
-    "Cada uno conserva su duración: al tocar el sticker, la animación y el audio empiezan juntos y terminan por separado. Cambiar el audio no obliga a recalcular las opciones.": "Each keeps its own length: when the sticker is tapped, animation and audio start together and end separately. Changing the audio does not require recalculating options.",
-    "Vista previa: la animación se reproduce una vez, como en WhatsApp.": "Preview: the animation plays once, as in WhatsApp.",
-    "Es una imagen animada: aquí solo se usa su primer cuadro. Para que se mueva, usa la pestaña «Video o GIF + audio».": "This is an animated image: only its first frame is used here. To make it move, use the “Video or GIF + audio” tab.",
-    "es una imagen fija. Usa la pestaña «Imagen + audio».": "it is a still image. Use the “Image + audio” tab.",
+      // Selectores de archivo
+      "pick.video": "Elegir video…",
+      "pick.videoHint": "Cualquier video con sonido.",
+      "pick.image": "Elegir imagen…",
+      "pick.imageHint": "JPG, PNG, WebP… (una foto, un dibujo, un meme).",
+      "pick.audio": "Elegir audio…",
+      "pick.audioHint": "MP3, M4A, OGG, WAV… o un video del que tomar el sonido.",
+      "pick.mix": "Elegir video o GIF…",
+      "pick.mixHint": "Un video (su sonido se ignora) o un GIF animado.",
+      "pick.silent": "Elegir video o GIF…",
+      "pick.silentHint": "Un video (se ignora su sonido) o un GIF/WebP/APNG animado.",
+      "pick.reading": "Leyendo {name}…",
+      "pick.readErr": "No se pudo leer: {msg}",
+      "pick.useErr": "No se pudo usar: {msg}",
+      "pick.noSound": " · parece no tener sonido",
+      "pick.gifInfo": "{name} · {dur} · {frames} cuadros · {w}×{h} · se usa completo",
+      "pick.animNote": "Es una imagen animada: aquí solo se usa su primer cuadro. Para que se mueva, usa la pestaña «Video o GIF + audio».",
+      "pick.staticGifErr": "es una imagen fija. Usa la pestaña «Imagen + audio».",
+      "silent.staticErr": "es una imagen fija. Elige un video o una animación (GIF, WebP o APNG).",
+      "pick.fromLink": "Desde enlace…",
+      "pick.linkPh": "Pega un enlace de X/Twitter o de un GIF o video",
+      "pick.linkGo": "Cargar",
+      "pick.linkCancel": "Cancelar",
+      "pick.linkFetching": "Descargando enlace…",
+      "pick.linkErrInvalid": "El enlace no es válido.",
+      "pick.linkErrNotMedia": "El enlace no apunta a un video, GIF, imagen o audio compatible.",
+      "pick.linkErrXNoMedia": "El enlace de X/Twitter no tiene un video ni un GIF.",
+      "pick.linkErrXNotFound": "No se pudo obtener el video de X/Twitter (tuit borrado, privado o servicio caído).",
+      "pick.linkErrTooBig": "El archivo supera {mb} MB.",
+      "pick.linkErrNetwork": "No se pudo descargar: {detail}",
+      "pick.linkErrTimeout": "Se agotó el tiempo de descarga.",
+      "pick.chosenImageAlt": "imagen elegida",
+      "pick.chosenGifAlt": "GIF elegido",
+      "mix.decimalSep": ",",
 
-    // Textos de progreso y estado
-    "Leyendo la imagen…": "Reading the image…",
-    "Imagen lista": "Image ready",
-    "Calculando opciones…": "Calculating options…",
-    "Opciones listas": "Options ready",
-    "Extrayendo audio…": "Extracting audio…",
-    "Codificando audio…": "Encoding audio…",
-    "Listo": "Ready",
-    "Buscando chat…": "Finding chat…",
-    "Subiendo audio…": "Uploading audio…",
-    "Enviando sticker…": "Sending sticker…",
-    "Esperando confirmación del servidor…": "Waiting for server confirmation…",
-    "Abriendo Reenviar…": "Opening Forward…",
+      // Mezcla (Video/GIF + audio)
+      "mix.fitLabel": "Si duran distinto",
+      "mix.fitIndependent": "Que cada uno dure lo suyo",
+      "mix.fitRepeat": "Repetir la animación hasta que termine el audio",
+      "mix.fitFreeze": "Dejar quieto el último cuadro hasta que termine el audio",
+      "mix.needBoth": "Elige la animación y el audio para ver cuánto durará el sticker.",
+      "mix.sameDur": "Animación y audio duran lo mismo: {dur}.",
+      "mix.summaryHead": "Animación {v} · audio {a}. ",
+      "mix.summaryIndep": "Cada uno conserva su duración: al tocar el sticker, la animación y el audio empiezan juntos y terminan por separado. Cambiar el audio no obliga a recalcular las opciones.",
+      "mix.summaryCut": "La animación es más larga: se corta a {a}.",
+      "mix.summaryRepeat": "El sticker dura {a}: la animación se repite {n} veces.",
+      "mix.summaryFreeze": "El sticker dura {a}: la animación se detiene en su último cuadro a los {v}.",
+      "mix.testTogether": "▶ Probar juntos",
+      "mix.previewHint": "Vista previa: la animación se reproduce una vez, como en WhatsApp.",
 
-    // Página de registro
-    "Stickers con sonido: registro": "Stickers with sound: log",
-    "Si algo falla, descarga el registro y compártelo con quien te pasó la extensión. Los números de teléfono aparecen ocultos.": "If something fails, download the log and share it with whoever gave you the extension. Phone numbers are hidden.",
-    "Cargando…": "Loading…",
-    "Descargar registro (.json)": "Download log (.json)",
-    "Copiar": "Copy",
-    "Copiado": "Copied",
-    "Solo errores": "Errors only",
-    "Ver todo": "View all",
-    "Borrar registro": "Clear log",
-    "¿Borrar todo el registro?": "Clear the entire log?",
+      // Formato y tabla
+      "fmt.frame": "Encuadre",
+      "fmt.fit": "Ajustar (bordes transparentes)",
+      "fmt.crop": "Recortar (llenar el cuadro)",
+      "fmt.calc": "Calcular opciones",
+      "fmt.calcHint": "Lee el tramo una vez y estima el peso de cada combinación.",
+      "fmt.stale": "Algo cambió: vuelve a calcular las opciones.",
+      "fmt.legendOk": "cabe",
+      "fmt.legendLow": "cabe bajando la calidad",
+      "fmt.legendNo": "✕ supera {limit} (WhatsApp lo rechaza)",
+      "fmt.legendRec": "★ recomendada · valores en KB",
+      "fmt.advanced": "Avanzado",
+      "fmt.syncLabel": "Compensar desfase (ms)",
+      "fmt.syncHint": "Normalmente 0. Si en algún celular el audio va atrasado, la imagen esperará este tiempo.",
+      "fmt.stillLabel": "Enviar como imagen fija (experimental)",
+      "fmt.stillHint": "Por defecto la imagen se envía como un sticker animado de un solo cuadro que dura lo que el audio, igual que los stickers con sonido conocidos. Marca esto para probar si WhatsApp también acepta el sonido en un sticker fijo.",
+      "fmt.stereoLabel": "Mantener el audio en estéreo",
+      "fmt.stereoWarn": "El audio pesará el doble: ≈ {stereo} en este tramo (máximo 1 MB).",
+      "fmt.stereoNoFit": "En estéreo este tramo no cabe en 1 MB: acórtalo o déjalo en mono.",
+      "fmt.fpsWarn": "A 30 fps, en algunos celulares el sticker no se reproduce completo o se desfasa del audio. Con 25 fps o menos no pasa.",
+      "fmt.cellNa": "No disponible para este tramo",
+      "fmt.cellNo": "≈ {size} aun con la calidad mínima: supera {limit}",
+      "fmt.cellLow": "≈ {size} con la calidad normal: se bajará la calidad para que quepa",
+      "fmt.chosen": "Elegido: {side} px · {fps} fps · ≈ {size}{low}",
+      "fmt.chosenLow": " (con menos calidad)",
+      "fmt.noneFits": "Ninguna combinación cabe en 1 MB: acorta el tramo.",
+      "fmt.ready": "Listo en {sec} s. Elige una casilla (★ = recomendada).",
+      "fmt.cancelled": "Cancelado",
+      "fmt.error": "Error: {msg}",
 
-    // Errores conocidos (los que no llevan datos variables)
-    "Tiempo agotado cargando el video": "Timed out loading the video",
-    "El navegador no pudo leer el video": "The browser could not read the video",
-    "formato no soportado": "unsupported format",
-    "El video no tiene imagen (¿es solo audio?)": "The video has no image (is it audio only?)",
-    "La reproducción no entregó cuadros": "Playback did not deliver frames",
-    "La reproducción se detuvo": "Playback stopped",
-    "sin requestVideoFrameCallback": "without requestVideoFrameCallback",
-    "Este navegador no puede leer GIF animados (falta ImageDecoder). Actualiza Firefox a 133+, Chrome o Edge.": "This browser cannot read animated GIFs (missing ImageDecoder). Update Firefox to 140+.",
-    "WebP sin datos de imagen": "WebP has no image data",
-    "Este navegador no tiene WebCodecs (AudioEncoder). Actualiza Firefox a 130+, Chrome o Edge.": "This browser does not have WebCodecs (AudioEncoder). Update Firefox to 140+.",
-    "El navegador no puede codificar Opus con WebCodecs": "The browser cannot encode Opus with WebCodecs",
-    "La duración del audio cambió: vuelve a calcular las opciones": "The audio duration changed: recalculate the options",
-    "Ninguna combinación cabe en 1 MB para este tramo": "No combination fits in 1 MB for this segment",
-    "Primero calcula las opciones del tramo": "First calculate the options for the segment",
-    "El tramo elegido parece no tener sonido": "The selected segment seems to have no sound",
-    "El audio no tiene sonido": "The audio has no sound",
-    "WhatsApp Web no terminó de cargar en 3 minutos (¿sesión cerrada o código cambió?)": "WhatsApp Web did not finish loading in 3 minutes (session closed or code changed?)",
-    "No se pudo obtener tu propio número": "Could not get your own number",
-    "Abre primero un chat": "Open a chat first",
-    "No se encontró tu chat propio": "Your own chat was not found"
+      // Crear y enviar
+      "create.metaHint": "Datos del sticker (opcional): WhatsApp los muestra debajo del sticker. Se recuerdan.",
+      "create.pack": "Paquete",
+      "create.packPh": "Ej.: Mis memes",
+      "create.author": "Autor",
+      "create.authorPh": "Ej.: tu nombre o apodo",
+      "create.btn": "Crear sticker",
+      "create.btnDone": "✓ Sticker creado",
+      "create.btnChanged": "Crear sticker con los cambios",
+      "create.cancel": "Cancelar",
+      "create.previewAlt": "vista previa del sticker",
+      "create.together": "▶ Ver y oír juntos",
+      "create.destOpen": "Enviar al chat abierto",
+      "create.destOpenFwd": "Enviar al chat abierto y abrir Reenviar",
+      "create.destSelf": "Guardar en mi chat (Tú) y abrir Reenviar",
+      "create.send": "Enviar",
+      "create.download": "Descargar .webp y .ogg",
+      "create.downloadWebp": "Descargar .webp",
+      "create.stale": "Cambiaste algo después de crear este sticker. Pulsa «Crear sticker con los cambios»; si lo envías ahora, se envía la versión anterior.",
+      "create.ready": "Sticker listo. Revisa la vista previa y envíalo.",
+      "create.sent": "Enviado.",
+      "create.sentFwd": "Enviado. Elige en el diálogo los chats a los que reenviarlo.",
+      "create.sendErr": "Error al enviar: {msg}",
+      "create.infoStill": " · fijo",
+      "create.infoImgAudio": "imagen {img} · audio {aud}",
+      "create.infoLine": "{dur} · {side} px{fps}{still} · calidad {q} · sticker {webp}{est} · audio {ogg} a {kbps} kbps{ch}",
+      "create.infoLineNoAudio": "{dur} · {side} px{fps}{still} · calidad {q} · sticker {webp}{est}",
+      "create.infoEst": " (estimado {est})",
+      "create.infoStereo": " · estéreo",
+
+      // Herramientas de prueba
+      "tools.summary": "Herramientas de prueba (registro, diagnóstico)",
+      "tools.diagnose": "Diagnóstico",
+      "tools.saveLog": "Guardar registro…",
+      "tools.openLog": "Ver registro completo",
+
+      // Conversión (convert.js)
+      "conv.videoTimeout": "Tiempo agotado cargando el video",
+      "conv.videoReadErr": "El navegador no pudo leer el video",
+      "conv.videoReadErrDetail": "El navegador no pudo leer el video (código {code}: {msg})",
+      "conv.unsupportedFormat": "formato no soportado",
+      "conv.seekTimeout": "Tiempo agotado buscando el segundo {sec}",
+      "conv.noRvfc": "sin requestVideoFrameCallback",
+      "conv.playbackNoFrames": "La reproducción no entregó cuadros",
+      "conv.playbackStopped": "La reproducción se detuvo",
+      "conv.readingFrames": "Leyendo cuadros {cur}/{total}",
+      "conv.noVideoImage": "El video no tiene imagen (¿es solo audio?)",
+      "conv.noImageDecoder": "Este navegador no puede leer GIF animados (falta ImageDecoder). Actualiza Firefox a 140+ o usa Chrome/Edge actualizados.",
+      "conv.unsupportedImg": "El navegador no puede leer imágenes {type}",
+      "conv.readingGif": "Leyendo cuadros del GIF {cur}/{total}",
+      "conv.readImgErr": "El navegador no pudo leer la imagen ({msg})",
+      "conv.invalidWebp": "El canvas no devolvió un WebP válido",
+      "conv.noWebpSupport": "Este navegador no puede generar WebP (devolvió {type}). Actualiza Firefox a 140+ o usa Chrome/Edge actualizados.",
+      "conv.webpNoData": "WebP sin datos de imagen",
+      "conv.encoding": "Codificando ({side} px, {fps} fps, calidad {q}) {cur}/{total}",
+      "conv.tooBig": "No cabe en {limit} ni con la calidad mínima ({kb} KB). Elige menos fps o menos resolución.",
+      "conv.audioReadErr": "No se pudo leer el audio. ¿El archivo tiene sonido? ({msg})",
+      "conv.audioShort": "El audio dura {dur} s y el tramo empieza en {start} s",
+      "conv.noAudioEncoder": "Este navegador no tiene WebCodecs (AudioEncoder). Actualiza Firefox a 140+ o usa Chrome/Edge actualizados.",
+      "conv.noOpus": "El navegador no puede codificar Opus con WebCodecs",
+      "conv.oggSegments": "Página Ogg con demasiados segmentos",
+      "conv.readingImage": "Leyendo la imagen…",
+      "conv.imageReady": "Imagen lista",
+      "conv.calculating": "Calculando opciones…",
+      "conv.optionsReady": "Opciones listas",
+      "conv.calcFirst": "Primero calcula las opciones del tramo",
+      "conv.audioChanged": "La duración del audio cambió: vuelve a calcular las opciones",
+      "conv.audioTooLong": "Con {sec} s el audio no cabe en 1 MB (límite de WhatsApp). Máximo unos {min} minutos.",
+      "conv.extractingAudio": "Extrayendo audio…",
+      "conv.encodingAudio": "Codificando audio…",
+      "conv.audioTooBig": "El audio pesa {kb} KB (máximo 1000 KB)",
+      "conv.audioUnplayable": "El audio generado no se puede reproducir: {msg}",
+      "conv.done": "Listo",
+      "conv.noComboFits": "Ninguna combinación cabe en 1 MB para este tramo",
+
+      // WhatsApp (wa.js / main.js)
+      "wa.modUnavailable": "Módulo {name} no disponible y no hay requireLazy",
+      "wa.modTimeout": "Tiempo agotado cargando el módulo {name}",
+      "wa.noSelfWid": "No se pudo obtener tu propio número",
+      "wa.invalidAudio": "WhatsApp no considera válido el audio subido (isCompleteStickerAudio={val})",
+      "wa.sendFailed": "WhatsApp no pudo enviar el sticker ({res})",
+      "wa.msgError": "El mensaje quedó en estado de error (ack {ack})",
+      "wa.findingChat": "Buscando chat…",
+      "wa.noOpenChat": "Abre primero un chat",
+      "wa.noSelfChat": "No se encontró tu chat propio",
+      "wa.uploadingAudio": "Subiendo audio…",
+      "wa.sendingSticker": "Enviando sticker…",
+      "wa.waitingAck": "Esperando confirmación del servidor…",
+      "wa.openingForward": "Abriendo Reenviar…",
+      "wa.loadTimeout": "WhatsApp Web no terminó de cargar en 3 minutos (¿sesión cerrada o código cambiado?)",
+
+      // Página de registro (registro.html / registro.js)
+      "log.title": "Stickers con sonido: registro",
+      "log.desc": "Si algo falla, descarga el registro y compártelo con quien te pasó la extensión. Los números de teléfono aparecen ocultos.",
+      "log.loading": "Cargando…",
+      "log.download": "Descargar registro (.json)",
+      "log.copy": "Copiar",
+      "log.copied": "Copiado",
+      "log.onlyErrors": "Solo errores",
+      "log.showAll": "Ver todo",
+      "log.clear": "Borrar registro",
+      "log.clearConfirm": "¿Borrar todo el registro?",
+      "log.summary": "{total} entradas · {errs} errores · {warns} avisos · {sessions} sesiones",
+    },
+
+    en: {
+      // Header & panel
+      "app.title": "Stickers with Sound",
+      "app.subtitle": "Version {version} · processed locally in your browser · max 1\u00a0MB per sticker",
+      "app.kofi": "☕ Support",
+      "app.kofiTitle": "This extension is free. If you find it useful, you can support the project on Ko-fi.",
+      "app.close": "Close",
+      "app.langTitle": "Change language",
+
+      // Tabs
+      "tab.video": "Video",
+      "tab.video.desc": "A video with its own sound: trim the clip and the video and audio stay in sync.",
+      "tab.image": "Image + audio",
+      "tab.image.desc": "A still image with the sound of your choice. The sticker lasts as long as the audio clip.",
+      "tab.mix": "Video or GIF + audio",
+      "tab.mix.desc": "An animation (a muted video or a GIF) paired with the audio of your choice.",
+      "tab.silent": "No sound",
+      "tab.silent.desc": "A video or GIF without sound: a regular animated sticker, no audio. Trim the video or use the whole GIF.",
+
+      // Sections
+      "sec.video": "Video",
+      "sec.trim": "Clip",
+      "sec.image": "Image",
+      "sec.audio": "Audio",
+      "sec.animation": "Animation",
+      "sec.format": "Format",
+      "sec.createSend": "Create & send",
+
+      // Trimmer
+      "trim.startHandle": "Clip start (drag)",
+      "trim.endHandle": "Clip end (drag)",
+      "trim.trackTitle": "Click or drag to scrub",
+      "trim.playSeg": "▶ Clip",
+      "trim.playCur": "▶ From cursor",
+      "trim.playEnd": "▶ End of clip",
+      "trim.useCursor": "⤓ cursor",
+      "trim.useCursorStart": "Set start to cursor position",
+      "trim.useCursorEnd": "Set end to cursor position",
+      "trim.start": "Start",
+      "trim.end": "End",
+      "trim.prevFrame": "One frame back",
+      "trim.nextFrame": "One frame forward",
+      "trim.cursor": "cursor {time}",
+      "trim.duration": "duration {time}",
+      "trim.hintVideo": "Drag the green handles: the video shows the frame at each handle. Click or drag on the bar to move the playhead.",
+      "trim.hintAudio": "Choose where the audio starts and ends. Drag the handles or enter seconds.",
+      "trim.hintMixVideo": "Choose the animation clip. This video's original sound is not used.",
+
+      // Video crop
+      "crop.label": "Crop",
+      "crop.off": "Off",
+      "crop.free": "Free",
+      "crop.square": "1:1",
+      "crop.reset": "Reset",
+      "crop.hint": "Drag the box or its handles over the video.",
+
+      // File pickers
+      "pick.video": "Choose video…",
+      "pick.videoHint": "Any video with sound.",
+      "pick.image": "Choose image…",
+      "pick.imageHint": "JPG, PNG, WebP… (a photo, drawing, or meme).",
+      "pick.audio": "Choose audio…",
+      "pick.audioHint": "MP3, M4A, OGG, WAV… or a video to extract sound from.",
+      "pick.mix": "Choose video or GIF…",
+      "pick.mixHint": "A video (its sound is ignored) or an animated GIF.",
+      "pick.silent": "Choose video or GIF…",
+      "pick.silentHint": "A video (its sound is ignored) or an animated GIF/WebP/APNG.",
+      "pick.reading": "Reading {name}…",
+      "pick.readErr": "Could not read: {msg}",
+      "pick.useErr": "Could not use: {msg}",
+      "pick.noSound": " · appears to have no sound",
+      "pick.gifInfo": "{name} · {dur} · {frames} frames · {w}×{h} · used in full",
+      "pick.animNote": "This is an animated image: only its first frame is used here. To keep the motion, use the «Video or GIF + audio» tab.",
+      "pick.staticGifErr": "is a still image. Use the «Image + audio» tab.",
+      "silent.staticErr": "it is a still image. Choose a video or an animation (GIF, WebP or APNG).",
+      "pick.fromLink": "From link…",
+      "pick.linkPh": "Paste an X/Twitter link or a GIF or video URL",
+      "pick.linkGo": "Load",
+      "pick.linkCancel": "Cancel",
+      "pick.linkFetching": "Downloading link…",
+      "pick.linkErrInvalid": "Invalid link.",
+      "pick.linkErrNotMedia": "The link does not point to a compatible video, GIF, image or audio file.",
+      "pick.linkErrXNoMedia": "The X/Twitter link has no video or GIF.",
+      "pick.linkErrXNotFound": "Could not get the X/Twitter video (deleted or private post, or service down).",
+      "pick.linkErrTooBig": "The file is larger than {mb} MB.",
+      "pick.linkErrNetwork": "Could not download: {detail}",
+      "pick.linkErrTimeout": "Download timed out.",
+      "pick.chosenImageAlt": "chosen image",
+      "pick.chosenGifAlt": "chosen GIF",
+      "mix.decimalSep": ".",
+
+      // Mix (Video/GIF + audio)
+      "mix.fitLabel": "If durations differ",
+      "mix.fitIndependent": "Let each keep its own duration",
+      "mix.fitRepeat": "Loop the animation until the audio ends",
+      "mix.fitFreeze": "Freeze the last frame until the audio ends",
+      "mix.needBoth": "Choose both an animation and an audio track to see the sticker duration.",
+      "mix.sameDur": "Animation and audio have the same duration: {dur}.",
+      "mix.summaryHead": "Animation {v} · audio {a}. ",
+      "mix.summaryIndep": "Each keeps its own duration: tapping the sticker starts both together and they finish separately. Changing the audio won't require recalculating options.",
+      "mix.summaryCut": "Animation is longer: it will be trimmed to {a}.",
+      "mix.summaryRepeat": "Sticker lasts {a}: the animation loops {n} times.",
+      "mix.summaryFreeze": "Sticker lasts {a}: the animation freezes on its last frame at {v}.",
+      "mix.testTogether": "▶ Preview together",
+      "mix.previewHint": "Preview: the animation plays once, just like in WhatsApp.",
+
+      // Format & grid
+      "fmt.frame": "Framing",
+      "fmt.fit": "Fit (transparent edges)",
+      "fmt.crop": "Crop (fill frame)",
+      "fmt.calc": "Calculate options",
+      "fmt.calcHint": "Reads the clip once and estimates the size of each combination.",
+      "fmt.stale": "Something changed: recalculate options.",
+      "fmt.legendOk": "fits",
+      "fmt.legendLow": "fits with lower quality",
+      "fmt.legendNo": "✕ exceeds {limit} (WhatsApp rejects it)",
+      "fmt.legendRec": "★ recommended · values in KB",
+      "fmt.advanced": "Advanced",
+      "fmt.syncLabel": "Sync offset (ms)",
+      "fmt.syncHint": "Usually 0. If audio lags on some phones, the image will wait this many milliseconds.",
+      "fmt.stillLabel": "Send as still image (experimental)",
+      "fmt.stillHint": "By default the image is sent as a single-frame animated sticker lasting as long as the audio, matching known sound stickers. Check this to test if WhatsApp also accepts sound on a static sticker.",
+      "fmt.stereoLabel": "Keep the audio in stereo",
+      "fmt.stereoWarn": "The audio will weigh twice as much: ≈ {stereo} for this clip (max. 1 MB).",
+      "fmt.stereoNoFit": "In stereo this clip doesn't fit in 1 MB: shorten it or keep it mono.",
+      "fmt.fpsWarn": "At 30 fps, on some phones the sticker doesn't play to the end or drifts out of sync with the audio. At 25 fps or less this doesn't happen.",
+      "fmt.cellNa": "Not available for this clip",
+      "fmt.cellNo": "≈ {size} even at minimum quality: exceeds {limit}",
+      "fmt.cellLow": "≈ {size} at normal quality: quality will be lowered to fit",
+      "fmt.chosen": "Selected: {side} px · {fps} fps · ≈ {size}{low}",
+      "fmt.chosenLow": " (lower quality)",
+      "fmt.noneFits": "No combination fits in 1 MB: shorten the clip.",
+      "fmt.ready": "Ready in {sec} s. Pick a cell (★ = recommended).",
+      "fmt.cancelled": "Cancelled",
+      "fmt.error": "Error: {msg}",
+
+      // Create & send
+      "create.metaHint": "Sticker metadata (optional): WhatsApp shows this below the sticker. Saved automatically.",
+      "create.pack": "Pack",
+      "create.packPh": "e.g. My memes",
+      "create.author": "Author",
+      "create.authorPh": "e.g. your name or handle",
+      "create.btn": "Create sticker",
+      "create.btnDone": "✓ Sticker created",
+      "create.btnChanged": "Recreate sticker with changes",
+      "create.cancel": "Cancel",
+      "create.previewAlt": "sticker preview",
+      "create.together": "▶ Watch & listen together",
+      "create.destOpen": "Send to open chat",
+      "create.destOpenFwd": "Send to open chat & open Forward",
+      "create.destSelf": "Save to my chat (You) & open Forward",
+      "create.send": "Send",
+      "create.download": "Download .webp & .ogg",
+      "create.downloadWebp": "Download .webp",
+      "create.stale": "You changed something after creating this sticker. Click «Recreate sticker with changes»; sending now will send the previous version.",
+      "create.ready": "Sticker ready. Check the preview and send it.",
+      "create.sent": "Sent.",
+      "create.sentFwd": "Sent. Choose the chats to forward it to in the dialog.",
+      "create.sendErr": "Failed to send: {msg}",
+      "create.infoStill": " · still",
+      "create.infoImgAudio": "image {img} · audio {aud}",
+      "create.infoLine": "{dur} · {side} px{fps}{still} · quality {q} · sticker {webp}{est} · audio {ogg} at {kbps} kbps{ch}",
+      "create.infoLineNoAudio": "{dur} · {side} px{fps}{still} · quality {q} · sticker {webp}{est}",
+      "create.infoEst": " (est. {est})",
+      "create.infoStereo": " · stereo",
+
+      // Test tools
+      "tools.summary": "Test tools (log, diagnostics)",
+      "tools.diagnose": "Diagnostics",
+      "tools.saveLog": "Save log…",
+      "tools.openLog": "View full log",
+
+      // Converter (convert.js)
+      "conv.videoTimeout": "Timed out loading video",
+      "conv.videoReadErr": "The browser could not read the video",
+      "conv.videoReadErrDetail": "The browser could not read the video (code {code}: {msg})",
+      "conv.unsupportedFormat": "unsupported format",
+      "conv.seekTimeout": "Timed out seeking to {sec} s",
+      "conv.noRvfc": "missing requestVideoFrameCallback",
+      "conv.playbackNoFrames": "Playback produced no frames",
+      "conv.playbackStopped": "Playback stopped",
+      "conv.readingFrames": "Reading frames {cur}/{total}",
+      "conv.noVideoImage": "The video has no image (is it audio-only?)",
+      "conv.noImageDecoder": "This browser cannot read animated GIFs (missing ImageDecoder). Update Firefox to 140+ or use an up-to-date Chrome or Edge.",
+      "conv.unsupportedImg": "The browser cannot read {type} images",
+      "conv.readingGif": "Reading GIF frames {cur}/{total}",
+      "conv.readImgErr": "The browser could not read the image ({msg})",
+      "conv.invalidWebp": "Canvas did not return a valid WebP",
+      "conv.noWebpSupport": "This browser cannot generate WebP (returned {type}). Update Firefox to 140+ or use an up-to-date Chrome or Edge.",
+      "conv.webpNoData": "WebP has no image data",
+      "conv.encoding": "Encoding ({side} px, {fps} fps, quality {q}) {cur}/{total}",
+      "conv.tooBig": "Does not fit in {limit} even at minimum quality ({kb} KB). Choose fewer fps or lower resolution.",
+      "conv.audioReadErr": "Could not read audio. Does the file have sound? ({msg})",
+      "conv.audioShort": "Audio is {dur} s long and the clip starts at {start} s",
+      "conv.noAudioEncoder": "This browser lacks WebCodecs (AudioEncoder). Update Firefox to 140+ or use an up-to-date Chrome or Edge.",
+      "conv.noOpus": "The browser cannot encode Opus with WebCodecs",
+      "conv.oggSegments": "Ogg page has too many segments",
+      "conv.readingImage": "Reading image…",
+      "conv.imageReady": "Image ready",
+      "conv.calculating": "Calculating options…",
+      "conv.optionsReady": "Options ready",
+      "conv.calcFirst": "Calculate clip options first",
+      "conv.audioChanged": "Audio duration changed: recalculate options",
+      "conv.audioTooLong": "At {sec} s the audio exceeds 1 MB (WhatsApp limit). Maximum is about {min} minutes.",
+      "conv.extractingAudio": "Extracting audio…",
+      "conv.encodingAudio": "Encoding audio…",
+      "conv.audioTooBig": "Audio is {kb} KB (max 1000 KB)",
+      "conv.audioUnplayable": "Generated audio cannot be played: {msg}",
+      "conv.done": "Done",
+      "conv.noComboFits": "No combination fits in 1 MB for this clip",
+
+      // WhatsApp (wa.js / main.js)
+      "wa.modUnavailable": "Module {name} unavailable and no requireLazy",
+      "wa.modTimeout": "Timed out loading module {name}",
+      "wa.noSelfWid": "Could not retrieve your own phone number",
+      "wa.invalidAudio": "WhatsApp rejected the uploaded audio (isCompleteStickerAudio={val})",
+      "wa.sendFailed": "WhatsApp could not send the sticker ({res})",
+      "wa.msgError": "Message ended in error state (ack {ack})",
+      "wa.findingChat": "Finding chat…",
+      "wa.noOpenChat": "Open a chat first",
+      "wa.noSelfChat": "Could not find your own chat",
+      "wa.uploadingAudio": "Uploading audio…",
+      "wa.sendingSticker": "Sending sticker…",
+      "wa.waitingAck": "Waiting for server confirmation…",
+      "wa.openingForward": "Opening Forward…",
+      "wa.loadTimeout": "WhatsApp Web did not finish loading within 3 minutes (logged out or code changed?)",
+
+      // Log page (registro.html / registro.js)
+      "log.title": "Stickers with Sound: Log",
+      "log.desc": "If something fails, download the log and share it with whoever gave you the extension. Phone numbers are masked.",
+      "log.loading": "Loading…",
+      "log.download": "Download log (.json)",
+      "log.copy": "Copy",
+      "log.copied": "Copied",
+      "log.onlyErrors": "Errors only",
+      "log.showAll": "Show all",
+      "log.clear": "Clear log",
+      "log.clearConfirm": "Clear the entire log?",
+      "log.summary": "{total} entries · {errs} errors · {warns} warnings · {sessions} sessions",
+    },
+    pt: {
+      "app.title": "Figurinhas com som",
+      "app.subtitle": "Versão {version} · processado no seu navegador · máx. 1\u00a0MB por figurinha",
+      "app.kofi": "☕ Apoiar",
+      "app.kofiTitle": "A extensão é gratuita. Se ela for útil para você, dá para apoiar o projeto no Ko-fi.",
+      "app.close": "Fechar",
+      "app.langTitle": "Mudar idioma",
+      "tab.video": "Vídeo",
+      "tab.video.desc": "Um vídeo com o próprio som: você recorta o trecho, e a imagem e o áudio vão juntos.",
+      "tab.image": "Imagem + áudio",
+      "tab.image.desc": "Uma imagem fixa com o som que você escolher. A figurinha dura o mesmo que o trecho de áudio.",
+      "tab.mix": "Vídeo ou GIF + áudio",
+      "tab.mix.desc": "Uma animação (um vídeo sem o som dele, ou um GIF) com o áudio que você escolher.",
+      "tab.silent": "Sem som",
+      "tab.silent.desc": "Um vídeo ou GIF sem som: figurinha animada normal, sem áudio. O vídeo é recortado e o GIF é usado inteiro.",
+      "sec.video": "Vídeo",
+      "sec.trim": "Trecho",
+      "sec.image": "Imagem",
+      "sec.audio": "Áudio",
+      "sec.animation": "Animação",
+      "sec.format": "Formato",
+      "sec.createSend": "Criar e enviar",
+      "trim.startHandle": "Início do trecho (arraste)",
+      "trim.endHandle": "Fim do trecho (arraste)",
+      "trim.trackTitle": "Clique ou arraste para navegar",
+      "trim.playSeg": "▶ Trecho",
+      "trim.playCur": "▶ Do cursor",
+      "trim.playEnd": "▶ Final do trecho",
+      "trim.useCursor": "⤓ cursor",
+      "trim.useCursorStart": "Usar a posição do cursor como início",
+      "trim.useCursorEnd": "Usar a posição do cursor como fim",
+      "trim.start": "Início",
+      "trim.end": "Fim",
+      "trim.prevFrame": "Um quadro antes",
+      "trim.nextFrame": "Um quadro depois",
+      "trim.cursor": "cursor {time}",
+      "trim.duration": "duração {time}",
+      "trim.hintVideo": "Arraste as alças verdes: o vídeo mostra o quadro onde elas ficam. Clique ou arraste na barra para mover o cursor.",
+      "trim.hintAudio": "Escolha de onde até onde o som toca. Arraste as alças ou digite os segundos.",
+      "trim.hintMixVideo": "Escolha o trecho da animação. O som deste vídeo não é usado.",
+      "crop.label": "Recorte",
+      "crop.off": "Sem recorte",
+      "crop.free": "Livre",
+      "crop.square": "1:1",
+      "crop.reset": "Redefinir",
+      "crop.hint": "Arraste o quadro ou os cantos dele sobre o vídeo.",
+      "pick.video": "Escolher vídeo…",
+      "pick.videoHint": "Qualquer vídeo com som.",
+      "pick.image": "Escolher imagem…",
+      "pick.imageHint": "JPG, PNG, WebP… (uma foto, um desenho, um meme).",
+      "pick.audio": "Escolher áudio…",
+      "pick.audioHint": "MP3, M4A, OGG, WAV… ou um vídeo para usar o som dele.",
+      "pick.mix": "Escolher vídeo ou GIF…",
+      "pick.mixHint": "Um vídeo (o som dele é ignorado) ou um GIF animado.",
+      "pick.silent": "Escolher vídeo ou GIF…",
+      "pick.silentHint": "Um vídeo (o som dele é ignorado) ou um GIF/WebP/APNG animado.",
+      "pick.reading": "Lendo {name}…",
+      "pick.readErr": "Não foi possível ler: {msg}",
+      "pick.useErr": "Não foi possível usar: {msg}",
+      "pick.noSound": " · parece não ter som",
+      "pick.gifInfo": "{name} · {dur} · {frames} quadros · {w}×{h} · usado inteiro",
+      "pick.animNote": "É uma imagem animada: aqui só o primeiro quadro é usado. Para ela se mexer, use a aba «Vídeo ou GIF + áudio».",
+      "pick.staticGifErr": "é uma imagem fixa. Use a aba «Imagem + áudio».",
+      "silent.staticErr": "é uma imagem fixa. Escolha um vídeo ou uma animação (GIF, WebP ou APNG).",
+      "pick.fromLink": "De link…",
+      "pick.linkPh": "Cole um link do X/Twitter ou de um GIF ou vídeo",
+      "pick.linkGo": "Carregar",
+      "pick.linkCancel": "Cancelar",
+      "pick.linkFetching": "Baixando link…",
+      "pick.linkErrInvalid": "O link não é válido.",
+      "pick.linkErrNotMedia": "O link não aponta para um vídeo, GIF, imagem ou áudio compatível.",
+      "pick.linkErrXNoMedia": "O link do X/Twitter não tem vídeo nem GIF.",
+      "pick.linkErrXNotFound": "Não foi possível obter o vídeo do X/Twitter (post apagado, privado ou serviço fora do ar).",
+      "pick.linkErrTooBig": "O arquivo passa de {mb} MB.",
+      "pick.linkErrNetwork": "Não foi possível baixar: {detail}",
+      "pick.linkErrTimeout": "O tempo de download esgotou.",
+      "pick.chosenImageAlt": "imagem escolhida",
+      "pick.chosenGifAlt": "GIF escolhido",
+      "mix.decimalSep": ",",
+      "mix.fitLabel": "Se as durações forem diferentes",
+      "mix.fitIndependent": "Cada um com a sua duração",
+      "mix.fitRepeat": "Repetir a animação até o áudio acabar",
+      "mix.fitFreeze": "Congelar o último quadro até o áudio acabar",
+      "mix.needBoth": "Escolha a animação e o áudio para ver quanto a figurinha vai durar.",
+      "mix.sameDur": "A animação e o áudio têm a mesma duração: {dur}.",
+      "mix.summaryHead": "Animação {v} · áudio {a}. ",
+      "mix.summaryIndep": "Cada um mantém a sua duração: ao tocar na figurinha, a animação e o áudio começam juntos e terminam separados. Trocar o áudio não obriga a recalcular as opções.",
+      "mix.summaryCut": "A animação é mais longa: ela será cortada em {a}.",
+      "mix.summaryRepeat": "A figurinha dura {a}: a animação se repete {n} vezes.",
+      "mix.summaryFreeze": "A figurinha dura {a}: a animação para no último quadro aos {v}.",
+      "mix.testTogether": "▶ Testar juntos",
+      "mix.previewHint": "Prévia: a animação toca uma vez, como no WhatsApp.",
+      "fmt.frame": "Enquadramento",
+      "fmt.fit": "Ajustar (bordas transparentes)",
+      "fmt.crop": "Cortar (preencher o quadro)",
+      "fmt.calc": "Calcular opções",
+      "fmt.calcHint": "Lê o trecho uma vez e estima o tamanho de cada combinação.",
+      "fmt.stale": "Algo mudou: calcule as opções de novo.",
+      "fmt.legendOk": "cabe",
+      "fmt.legendLow": "cabe com menos qualidade",
+      "fmt.legendNo": "✕ passa de {limit} (o WhatsApp recusa)",
+      "fmt.legendRec": "★ recomendada · valores em KB",
+      "fmt.advanced": "Avançado",
+      "fmt.syncLabel": "Compensar atraso (ms)",
+      "fmt.syncHint": "Normalmente 0. Se em algum celular o áudio atrasar, a imagem vai esperar esse tempo.",
+      "fmt.stillLabel": "Enviar como imagem fixa (experimental)",
+      "fmt.stillHint": "Por padrão, a imagem é enviada como uma figurinha animada de um só quadro que dura o mesmo que o áudio, igual às figurinhas com som conhecidas. Marque esta opção para testar se o WhatsApp também aceita som numa figurinha fixa.",
+      "fmt.stereoLabel": "Manter o áudio em estéreo",
+      "fmt.stereoWarn": "O áudio vai pesar o dobro: ≈ {stereo} neste trecho (máximo de 1 MB).",
+      "fmt.stereoNoFit": "Em estéreo este trecho não cabe em 1 MB: encurte ou deixe em mono.",
+      "fmt.fpsWarn": "A 30 fps, em alguns celulares a figurinha não toca até o fim ou fica fora de sincronia com o áudio. Com 25 fps ou menos isso não acontece.",
+      "fmt.cellNa": "Não disponível para este trecho",
+      "fmt.cellNo": "≈ {size} mesmo com a qualidade mínima: passa de {limit}",
+      "fmt.cellLow": "≈ {size} com a qualidade normal: a qualidade será reduzida para caber",
+      "fmt.chosen": "Escolhido: {side} px · {fps} fps · ≈ {size}{low}",
+      "fmt.chosenLow": " (com menos qualidade)",
+      "fmt.noneFits": "Nenhuma combinação cabe em 1 MB: encurte o trecho.",
+      "fmt.ready": "Pronto em {sec} s. Escolha uma opção (★ = recomendada).",
+      "fmt.cancelled": "Cancelado",
+      "fmt.error": "Erro: {msg}",
+      "create.metaHint": "Dados da figurinha (opcional): o WhatsApp mostra isso embaixo da figurinha. Ficam salvos.",
+      "create.pack": "Pacote",
+      "create.packPh": "Ex.: Meus memes",
+      "create.author": "Autor",
+      "create.authorPh": "Ex.: seu nome ou apelido",
+      "create.btn": "Criar figurinha",
+      "create.btnDone": "✓ Figurinha criada",
+      "create.btnChanged": "Criar figurinha com as alterações",
+      "create.cancel": "Cancelar",
+      "create.previewAlt": "prévia da figurinha",
+      "create.together": "▶ Ver e ouvir juntos",
+      "create.destOpen": "Enviar para a conversa aberta",
+      "create.destOpenFwd": "Enviar para a conversa aberta e abrir Encaminhar",
+      "create.destSelf": "Salvar na minha conversa (Você) e abrir Encaminhar",
+      "create.send": "Enviar",
+      "create.download": "Baixar .webp e .ogg",
+      "create.downloadWebp": "Baixar .webp",
+      "create.stale": "Você mudou algo depois de criar esta figurinha. Clique em «Criar figurinha com as alterações»; se enviar agora, vai a versão anterior.",
+      "create.ready": "Figurinha pronta. Confira a prévia e envie.",
+      "create.sent": "Enviada.",
+      "create.sentFwd": "Enviada. Escolha na janela as conversas para onde encaminhar.",
+      "create.sendErr": "Erro ao enviar: {msg}",
+      "create.infoStill": " · fixa",
+      "create.infoImgAudio": "imagem {img} · áudio {aud}",
+      "create.infoLine": "{dur} · {side} px{fps}{still} · qualidade {q} · figurinha {webp}{est} · áudio {ogg} a {kbps} kbps{ch}",
+      "create.infoLineNoAudio": "{dur} · {side} px{fps}{still} · qualidade {q} · figurinha {webp}{est}",
+      "create.infoEst": " (estimado {est})",
+      "create.infoStereo": " · estéreo",
+      "tools.summary": "Ferramentas de teste (registro, diagnóstico)",
+      "tools.diagnose": "Diagnóstico",
+      "tools.saveLog": "Salvar registro…",
+      "tools.openLog": "Ver registro completo",
+      "conv.videoTimeout": "Tempo esgotado ao carregar o vídeo",
+      "conv.videoReadErr": "O navegador não conseguiu ler o vídeo",
+      "conv.videoReadErrDetail": "O navegador não conseguiu ler o vídeo (código {code}: {msg})",
+      "conv.unsupportedFormat": "formato não suportado",
+      "conv.seekTimeout": "Tempo esgotado ao buscar o segundo {sec}",
+      "conv.noRvfc": "sem requestVideoFrameCallback",
+      "conv.playbackNoFrames": "A reprodução não entregou quadros",
+      "conv.playbackStopped": "A reprodução parou",
+      "conv.readingFrames": "Lendo quadros {cur}/{total}",
+      "conv.noVideoImage": "O vídeo não tem imagem (é só áudio?)",
+      "conv.noImageDecoder": "Este navegador não consegue ler GIFs animados (falta ImageDecoder). Atualize o Firefox para 140+ ou use o Chrome/Edge atualizados.",
+      "conv.unsupportedImg": "O navegador não consegue ler imagens {type}",
+      "conv.readingGif": "Lendo quadros do GIF {cur}/{total}",
+      "conv.readImgErr": "O navegador não conseguiu ler a imagem ({msg})",
+      "conv.invalidWebp": "O canvas não devolveu um WebP válido",
+      "conv.noWebpSupport": "Este navegador não consegue gerar WebP (devolveu {type}). Atualize o Firefox para 140+ ou use o Chrome/Edge atualizados.",
+      "conv.webpNoData": "WebP sem dados de imagem",
+      "conv.encoding": "Codificando ({side} px, {fps} fps, qualidade {q}) {cur}/{total}",
+      "conv.tooBig": "Não cabe em {limit} nem com a qualidade mínima ({kb} KB). Escolha menos fps ou menos resolução.",
+      "conv.audioReadErr": "Não foi possível ler o áudio. O arquivo tem som? ({msg})",
+      "conv.audioShort": "O áudio dura {dur} s e o trecho começa em {start} s",
+      "conv.noAudioEncoder": "Este navegador não tem WebCodecs (AudioEncoder). Atualize o Firefox para 140+ ou use o Chrome/Edge atualizados.",
+      "conv.noOpus": "O navegador não consegue codificar Opus com WebCodecs",
+      "conv.oggSegments": "Página Ogg com segmentos demais",
+      "conv.readingImage": "Lendo a imagem…",
+      "conv.imageReady": "Imagem pronta",
+      "conv.calculating": "Calculando opções…",
+      "conv.optionsReady": "Opções prontas",
+      "conv.calcFirst": "Primeiro calcule as opções do trecho",
+      "conv.audioChanged": "A duração do áudio mudou: calcule as opções de novo",
+      "conv.audioTooLong": "Com {sec} s o áudio não cabe em 1 MB (limite do WhatsApp). Máximo de uns {min} minutos.",
+      "conv.extractingAudio": "Extraindo áudio…",
+      "conv.encodingAudio": "Codificando áudio…",
+      "conv.audioTooBig": "O áudio tem {kb} KB (máximo de 1000 KB)",
+      "conv.audioUnplayable": "O áudio gerado não pode ser reproduzido: {msg}",
+      "conv.done": "Pronto",
+      "conv.noComboFits": "Nenhuma combinação cabe em 1 MB para este trecho",
+      "wa.modUnavailable": "Módulo {name} indisponível e não há requireLazy",
+      "wa.modTimeout": "Tempo esgotado ao carregar o módulo {name}",
+      "wa.noSelfWid": "Não foi possível obter o seu próprio número",
+      "wa.invalidAudio": "O WhatsApp não considera válido o áudio enviado (isCompleteStickerAudio={val})",
+      "wa.sendFailed": "O WhatsApp não conseguiu enviar a figurinha ({res})",
+      "wa.msgError": "A mensagem ficou em estado de erro (ack {ack})",
+      "wa.findingChat": "Procurando a conversa…",
+      "wa.noOpenChat": "Abra uma conversa primeiro",
+      "wa.noSelfChat": "Sua própria conversa não foi encontrada",
+      "wa.uploadingAudio": "Fazendo upload do áudio…",
+      "wa.sendingSticker": "Enviando figurinha…",
+      "wa.waitingAck": "Aguardando confirmação do servidor…",
+      "wa.openingForward": "Abrindo Encaminhar…",
+      "wa.loadTimeout": "O WhatsApp Web não terminou de carregar em 3 minutos (sessão encerrada ou código alterado?)",
+      "log.title": "Figurinhas com som: registro",
+      "log.desc": "Se algo falhar, baixe o registro e compartilhe com quem passou a extensão para você. Os números de telefone aparecem ocultos.",
+      "log.loading": "Carregando…",
+      "log.download": "Baixar registro (.json)",
+      "log.copy": "Copiar",
+      "log.copied": "Copiado",
+      "log.onlyErrors": "Só erros",
+      "log.showAll": "Ver tudo",
+      "log.clear": "Apagar registro",
+      "log.clearConfirm": "Apagar todo o registro?",
+      "log.summary": "{total} entradas · {errs} erros · {warns} avisos · {sessions} sessões",
+    },
   };
 
-  const PATTERNS = [
-    [/^Versión (.+) · todo se procesa en tu navegador · máximo 1 MB por sticker$/, "Version $1 · everything is processed in your browser · max 1 MB per sticker"],
-    [/^duración (.+)$/, "duration $1"],
-    [/^Leyendo cuadros del GIF (\d+)\/(\d+)$/, "Reading GIF frames $1/$2"],
-    [/^Leyendo cuadros (\d+)\/(\d+)$/, "Reading frames $1/$2"],
-    [/^Codificando \((.*)\) (\d+)\/(\d+)$/, "Encoding ($1) $2/$3"],
-    [/^Leyendo (.+)…$/, "Reading $1…"],
-    [/^(.+) · parece no tener sonido$/, "$1 · seems to have no sound"],
-    [/^(.+) · (\d+) cuadros · (.+) · se usa completo$/, "$1 · $2 frames · $3 · used in full"],
-    [/^≈ (.*) aun con la calidad mínima: supera 1 MB$/, "≈ $1 even at minimum quality: exceeds 1 MB"],
-    [/^≈ (.*) con la calidad normal: se bajará la calidad para que quepa$/, "≈ $1 at normal quality: quality will be lowered to fit"],
-    [/^Elegido: (\d+) px · (\d+) fps · ≈ (.+?)( \(con menos calidad\))?$/, (m, px, fps, est, low) => `Selected: ${px} px · ${fps} fps · ≈ ${est}${low ? " (lower quality)" : ""}`],
-    [/^Listo en ([\d.]+) s\. Elige una casilla \(★ = recomendada\)\.$/, "Ready in $1 s. Choose a cell (★ = recommended)."],
-    [/^imagen ([^·]+) · audio ([^·]+)$/, "image $1 · audio $2"],
-    [/^(.+) · (\d+) px(?: · (\d+) fps)?( · fijo)? · calidad (\d+) · sticker (.+?)( \(estimado (.+?)\))? · audio (.+?) a (\d+) kbps$/, (m, dur, px, fps, fixed, q, sticker, estPart, est, audio, kbps) => {
-      return translateCore(dur) + ` · ${px} px` + (fps ? ` · ${fps} fps` : "") + (fixed ? " · still" : "") + ` · quality ${q} · sticker ${sticker}` + (est ? ` (estimated ${est})` : "") + ` · audio ${audio} at ${kbps} kbps`;
-    }],
-    [/^Animación y audio duran lo mismo: (.*)\.$/, "Animation and audio have the same length: $1."],
-    [/^Animación ([\d:.]+(?: s)?) · audio ([\d:.]+(?: s)?)\. (.+)$/, (m, v, a, rest) => `Animation ${v} · audio ${a}. ${translateCore(rest)}`],
-    [/^La animación es más larga: se corta a (.*)\.$/, "The animation is longer: it is cut to $1."],
-    [/^El sticker dura (.*): la animación se repite (.*) veces\.$/, "The sticker lasts $1: the animation repeats $2 times."],
-    [/^El sticker dura (.*): la animación se detiene en su último cuadro a los (.*)\.$/, "The sticker lasts $1: the animation stops on its last frame at $2."],
-    [/^(\d+) entradas · (\d+) errores · (\d+) avisos · (\d+) sesiones$/, (m, e, err, warn, sess) => `${e} ${e === "1" ? "entry" : "entries"} · ${err} ${err === "1" ? "error" : "errors"} · ${warn} ${warn === "1" ? "warning" : "warnings"} · ${sess} ${sess === "1" ? "session" : "sessions"}`],
+  function detectLang() {
+    try {
+      const saved = localStorage.getItem(LANG_KEY);
+      if (saved) {
+        const parsed = saved.startsWith('"') ? JSON.parse(saved) : saved;
+        if (SUPPORTED.includes(parsed)) return parsed;
+      }
+    } catch (e) { /* ignore */ }
+    const nav = (typeof navigator !== "undefined" && navigator.language) || "";
+    const base = nav.toLowerCase().slice(0, 2);
+    return SUPPORTED.includes(base) ? base : "en";
+  }
 
-    // Prefijos de errores compuestos
-    [/^No se pudo leer: (.*)$/, (m, rest) => "Could not read: " + translateCore(rest)],
-    [/^No se pudo usar: (.*)$/, (m, rest) => "Could not use: " + translateCore(rest)],
-    [/^Error al enviar: (.*)$/, (m, rest) => "Error sending: " + translateCore(rest)],
-    [/^Error: (.*)$/, (m, rest) => "Error: " + translateCore(rest)],
+  WAAS.lang = detectLang();
+  const listeners = new Set();
 
-    // Errores con datos variables
-    [/^Tiempo agotado buscando el segundo ([\d.]+)$/, "Timed out seeking to second $1"],
-    [/^El navegador no pudo leer el video \(código (\d+): (.*)\)$/, (m, code, msg) => `The browser could not read the video (code ${code}: ${translateCore(msg)})`],
-    [/^El audio dura ([\d.]+) s y el tramo empieza en ([\d.]+) s$/, "The audio lasts $1 s and the segment starts at $2 s"],
-    [/^Con ([\d.]+) s el audio no cabe en 1 MB \(límite de WhatsApp\)\. Máximo unos ([\d.]+) minutos\.$/, "With $1 s the audio does not fit in 1 MB (WhatsApp limit). Maximum about $2 minutes."],
-    [/^El audio pesa (\d+) KB \(máximo 1000 KB\)$/, "The audio weighs $1 KB (maximum 1000 KB)"],
-    [/^No cabe en 1 MB ni con la calidad mínima \((\d+) KB\)\. Elige menos fps o menos resolución\.$/, "It does not fit in 1 MB even at minimum quality ($1 KB). Choose fewer fps or lower resolution."],
-    [/^Este navegador no puede generar WebP \(devolvió (.*)\)\. Actualiza Firefox 140\+, Chrome o Edge\.$/, "This browser cannot generate WebP (returned $1). Update Firefox 140+."],
-    [/^El navegador no pudo leer la imagen \((.*)\)$/, "The browser could not read the image ($1)"],
-    [/^No se pudo leer el audio\. ¿El archivo tiene sonido\? \((.*)\)$/, "Could not read the audio. Does the file have sound? ($1)"],
-    [/^El navegador no puede leer imágenes (.*)$/, "The browser cannot read $1 images"],
-    [/^Módulo (.*) no disponible y no hay requireLazy$/, "Module $1 not available and no requireLazy"],
-    [/^Tiempo agotado cargando el módulo (.*)$/, "Timed out loading module $1"],
-    [/^WhatsApp no pudo enviar el sticker \((.*)\)$/, "WhatsApp could not send the sticker ($1)"],
-    [/^El mensaje quedó en estado de error \(ack (.*)\)$/, "The message ended in an error state (ack $1)"],
-    [/^WhatsApp no considera válido el audio subido \(isCompleteStickerAudio=(.*)\)$/, "WhatsApp does not consider the uploaded audio valid (isCompleteStickerAudio=$1)"],
-    [/^El audio generado no se puede reproducir: (.*)$/, "The generated audio cannot be played: $1"]
-  ];
-
-  const ATTRS = ["title", "placeholder", "aria-label", "alt"];
-  const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "TEXTAREA", "CODE", "PRE"]);
-  const valid = (lang) => lang === "es" || lang === "en";
-  const browserLang = () => (String(navigator.language || "").toLowerCase().startsWith("es") ? "es" : "en");
-
-  const state = {
-    lang: browserLang(),
-    root: null,
-    observer: null,
-    originals: new WeakMap(),
-    attrOriginals: new WeakMap(),
-    listeners: new Set(),
-    setStored: null,
-    htmlLang: false,
-    titleOriginal: null
+  WAAS.onLangChange = (fn) => {
+    listeners.add(fn);
+    return () => listeners.delete(fn);
   };
 
-  function translateCore(text) {
-    if (state.lang !== "en" || !text) return text;
-    if (Object.prototype.hasOwnProperty.call(EN, text)) return EN[text];
-    for (const [re, rep] of PATTERNS) {
-      if (re.test(text)) {
-        re.lastIndex = 0;
-        return typeof rep === "function" ? text.replace(re, rep) : text.replace(re, rep);
+  WAAS.setLang = (lang, { persist = true } = {}) => {
+    if (!SUPPORTED.includes(lang) || lang === WAAS.lang) return;
+    WAAS.lang = lang;
+    if (persist) {
+      try { localStorage.setItem(LANG_KEY, JSON.stringify(lang)); } catch (e) { /* ignore */ }
+      try { window.postMessage({ __waas: "setLang", lang }, location.origin); } catch (e) { /* ignore */ }
+      if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
+        try { Promise.resolve((globalThis.browser ?? chrome).storage.local.set({ lang })).catch(() => {}); } catch (e) { /* ignore */ }
       }
     }
-    return text;
-  }
-
-  function translateText(text) {
-    if (state.lang !== "en") return text;
-    const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(String(text));
-    if (!m) return text;
-    return m[1] + translateCore(m[2]) + m[3];
-  }
-
-  function skip(el) {
-    if (!el || el.nodeType !== 1) return false;
-    if (el.hasAttribute("data-i18n-skip")) return true;
-    if (SKIP_TAGS.has(el.tagName)) return true;
-    if (el.closest(".logbox") || el.closest("#log")) return true;
-    return false;
-  }
-
-  function skipNode(node) {
-    const el = node.nodeType === 1 ? node : node.parentElement;
-    return skip(el);
-  }
-
-  function translateAttr(el, name) {
-    if (!el.hasAttribute(name)) return;
-    let map = state.attrOriginals.get(el);
-    if (!map) { map = Object.create(null); state.attrOriginals.set(el, map); }
-    if (!(name in map)) map[name] = el.getAttribute(name);
-    const original = map[name];
-    const target = state.lang === "en" ? translateText(original) : original;
-    if (el.getAttribute(name) !== target) el.setAttribute(name, target);
-  }
-
-  function translateTextNode(node) {
-    if (!node || node.nodeType !== 3 || skipNode(node)) return;
-    if (!state.originals.has(node)) state.originals.set(node, node.nodeValue);
-    const original = state.originals.get(node);
-    const target = state.lang === "en" ? translateText(original) : original;
-    if (node.nodeValue !== target) node.nodeValue = target;
-  }
-
-  function translateTree(node) {
-    if (!node) return;
-    if (node.nodeType === 3) { translateTextNode(node); return; }
-    if (node.nodeType !== 1 && node.nodeType !== 9 && node.nodeType !== 11) return;
-    if (node.nodeType === 1) {
-      if (skip(node)) return;
-      for (const name of ATTRS) translateAttr(node, name);
+    for (const fn of listeners) {
+      try { fn(lang); } catch (e) { /* ignore */ }
     }
-    for (const child of node.childNodes) translateTree(child);
+  };
+
+  // En WhatsApp Web (sin chrome.storage) el puente avisa si el idioma cambió en otra página
+  // de la extensión (por ejemplo, la del registro), y responde al arrancar con el idioma guardado.
+  const pageWorld = typeof chrome === "undefined" || !chrome.storage;
+  if (pageWorld) {
+    window.addEventListener("message", (ev) => {
+      if (ev.source !== window || !ev.data || ev.data.__waas !== "langChanged") return;
+      const lang = ev.data.lang;
+      if (!SUPPORTED.includes(lang)) return;
+      try { localStorage.setItem(LANG_KEY, JSON.stringify(lang)); } catch (e) { /* ignore */ }
+      WAAS.setLang(lang, { persist: false });
+    });
+    try { window.postMessage({ __waas: "getLang" }, location.origin); } catch (e) { /* ignore */ }
   }
 
-  function disconnect() {
-    if (state.observer) state.observer.disconnect();
-  }
-
-  function observe() {
-    if (state.observer && state.root) {
-      state.observer.observe(state.root, {
-        subtree: true,
-        childList: true,
-        characterData: true,
-        attributes: true,
-        attributeFilter: ATTRS
-      });
-    }
-  }
-
-  function onMutations(mutations) {
-    disconnect();
-    for (const m of mutations) {
-      if (m.type === "characterData") {
-        state.originals.set(m.target, m.target.nodeValue);
-        translateTextNode(m.target);
-      } else if (m.type === "attributes") {
-        if (skip(m.target)) continue;
-        const el = m.target, name = m.attributeName;
-        let map = state.attrOriginals.get(el);
-        if (!map) { map = Object.create(null); state.attrOriginals.set(el, map); }
-        map[name] = el.getAttribute(name);
-        translateAttr(el, name);
-      } else {
-        for (const node of m.addedNodes) translateTree(node);
+  WAAS.t = (key, vars) => {
+    const dict = STRINGS[WAAS.lang] || STRINGS.es;
+    let s = dict[key] ?? STRINGS.es[key] ?? key;
+    if (vars) {
+      for (const [k, v] of Object.entries(vars)) {
+        s = s.replaceAll("{" + k + "}", v == null ? "" : String(v));
       }
     }
-    observe();
-  }
-
-  function translateAll() {
-    disconnect();
-    if (state.root) translateTree(state.root);
-    if (state.titleOriginal != null) {
-      document.title = state.lang === "en" ? translateText(state.titleOriginal) : state.titleOriginal;
-    }
-    if (state.htmlLang) document.documentElement.lang = state.lang;
-    observe();
-  }
-
-  function notify() {
-    for (const fn of state.listeners) {
-      try { fn(state.lang); } catch (e) { /* ignorar */ }
-    }
-  }
-
-  function setLang(lang, persist = true) {
-    if (!valid(lang)) return state.lang;
-    state.lang = lang;
-    translateAll();
-    if (persist && state.setStored) {
-      try { Promise.resolve(state.setStored(lang)).catch(() => {}); } catch (e) { /* ignorar */ }
-    }
-    notify();
-    return state.lang;
-  }
-
-  function init(opts = {}) {
-    if (opts.root) state.root = opts.root;
-    state.setStored = opts.setStored || null;
-    state.htmlLang = !!opts.htmlLang;
-    if (opts.htmlLang) state.titleOriginal = document.title;
-    const initial = valid(opts.initialLang) ? opts.initialLang : (valid(opts.defaultLang) ? opts.defaultLang : browserLang());
-    state.lang = initial;
-    if (state.root && !state.observer) state.observer = new MutationObserver(onMutations);
-    translateAll();
-    notify();
-    if (opts.getStored) {
-      Promise.resolve(opts.getStored()).then((lang) => {
-        if (valid(lang) && lang !== state.lang) setLang(lang, false);
-      }).catch(() => {});
-    }
-    return state.lang;
-  }
-
-  WAAS.i18n = {
-    init,
-    setLang,
-    toggle: () => setLang(state.lang === "es" ? "en" : "es"),
-    onChange: (fn) => { state.listeners.add(fn); return () => state.listeners.delete(fn); },
-    otherLabel: () => (state.lang === "es" ? "English" : "Español"),
-    current: () => state.lang,
-    t: translateText,
-    translateAll
+    return s;
   };
 })();

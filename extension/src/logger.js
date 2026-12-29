@@ -4,7 +4,7 @@
   const WAAS = (window.WAAS = window.WAAS || {});
   if (WAAS.log) return;
 
-  WAAS.VERSION = "0.8.2";
+  WAAS.VERSION = "0.8.5";
   WAAS.sessionId = Math.random().toString(36).slice(2, 10);
   WAAS.entries = [];
   WAAS.activeRun = null; // id de la operación en curso (crear/enviar)
@@ -54,8 +54,8 @@
     WAAS.entries.push(entry);
     if (WAAS.entries.length > MAX_MEM) WAAS.entries.splice(0, WAAS.entries.length - MAX_MEM);
     try { window.postMessage({ __waas: "log", entry }, location.origin); } catch (e) { /* sin bridge */ }
-    // Solo console.debug: console.warn/error harían aparecer el evento en la página de errores
-    // de extensiones del navegador como si fuera un fallo de la extensión. El nivel queda en el registro.
+    // Solo console.debug: console.warn/error harían aparecer el evento en la página de errores de
+    // chrome://extensions como si fuera un fallo de la extensión. El nivel queda en el registro.
     console.debug("[WAAS]", level, event, entry.data ?? "");
     for (const l of listeners) { try { l(entry); } catch (e) { /* ignorar */ } }
     return entry;

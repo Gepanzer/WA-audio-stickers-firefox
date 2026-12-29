@@ -3,6 +3,7 @@
 <body>
 <p>Página de prueba de la conversión (no forma parte de la extensión cargada en Chrome).</p>
 <script src="../extension/src/logger.js"></script>
+<script src="../extension/src/i18n.js"></script>
 <script src="../extension/src/convert.js"></script>
 <script>
   async function toB64(blob) {
@@ -17,7 +18,7 @@
   }
 
   // opts: start, maxDur, mode, fps, side, syncMs y, para las pestañas nuevas:
-  //   kind ("video" | "gif" | "image"), audioUrl, audioStart, audioDur, fit, still.
+  //   kind ("video" | "gif" | "image"), audioUrl, audioStart, audioDur, fit, still, silent.
   window.testConvert = async function (url, opts = {}) {
     const kind = opts.kind || "video";
     const file = await fileFrom(url, kind === "video" ? "video/mp4" : "image/gif");
@@ -33,7 +34,9 @@
       const start = opts.start || 0;
       visual = { kind, file, start, dur: Math.min(opts.maxDur || 10, meta.duration - start) };
     }
-    if (opts.audioUrl) {
+    if (opts.silent) {
+      audio = null; // sticker animado normal, sin audio
+    } else if (opts.audioUrl) {
       const af = await fileFrom(opts.audioUrl, "audio/mpeg");
       const a = await WAAS.probeAudio(af);
       const start = opts.audioStart || 0;
@@ -43,7 +46,7 @@
     }
     const t0 = performance.now();
     try {
-      const res = await WAAS.convert({ visual, audio, fit: opts.fit || "repetir", still: !!opts.still, syncMs: opts.syncMs || 0, mode: opts.mode || "ajustar", fps: opts.fps || "auto", side: opts.side || "auto" });
+      const res = await WAAS.convert({ visual, audio, fit: opts.fit || "repetir", still: !!opts.still, stereo: !!opts.stereo, syncMs: opts.syncMs || 0, mode: opts.mode || "ajustar", fps: opts.fps || "auto", side: opts.side || "auto" });
       const cap = WAAS.entries.filter(e => e.event === "video:cuadros").slice(-1).map(e => e.data.metodo + "/" + e.data.fpsCaptura + "fps/" + e.data.ladoCaptura + "px/" + e.data.ms + "ms")[0];
       return { ok: true, meta, cap, info: res.info, ms: Math.round(performance.now() - t0), webp: await toB64(res.webp), ogg: await toB64(res.ogg) };
     } catch (e) {

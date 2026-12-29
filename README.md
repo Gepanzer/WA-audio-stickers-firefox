@@ -6,7 +6,7 @@
 
 <p align="center"><a href="https://addons.mozilla.org/en-US/firefox/addon/stickers-con-sonido/"><b>Instalar desde la tienda de Firefox (recomendado)</b></a></p>
 
-<p align="center"><a href="https://github.com/Gepanzer/WA-audio-stickers-firefox/releases/download/v0.8.2/stickers-con-sonido-0.8.2-firefox.xpi">Descargar el .xpi desde GitHub Releases</a></p>
+<p align="center"><a href="https://github.com/Gepanzer/WA-audio-stickers-firefox/releases/download/v0.8.5/stickers-con-sonido-0.8.5-firefox.xpi">Descargar el .xpi desde GitHub Releases</a></p>
 
 <p align="center"><sub>Fork no oficial de <a href="https://github.com/Shirtep/WA-audio-stickers">Shirtep/WA-audio-stickers</a>. El soporte para Firefox y Floorp fue hecho por <a href="https://github.com/Gepanzer">Gepanzer</a>.</sub></p>
 
@@ -56,28 +56,31 @@ Una vez instalada, el XPI original ya no es necesario: Firefox guarda la extensi
 ## Uso
 
 1. Abre [web.whatsapp.com](https://web.whatsapp.com) y entra al chat donde quieres enviar el sticker.
-2. Pulsa el icono de la extensión. El panel tiene tres pestañas:
+2. Pulsa el icono de la extensión. El panel tiene cuatro pestañas:
    - **Video:** un video con su propio sonido.
    - **Imagen + audio:** una imagen fija con el sonido que elijas (MP3, M4A, OGG, WAV o el sonido de un video). Recortas el audio con asas sobre su forma de onda y el sticker dura lo que dure ese tramo.
    - **Video o GIF + audio:** una animación (un video sin su sonido, o un GIF) con otro audio. Si duran distinto, por defecto cada uno dura lo suyo: al tocar el sticker empiezan juntos y terminan por separado. También puedes repetir la animación o dejar quieto su último cuadro hasta que acabe el audio.
+   - **Sin sonido:** un video o GIF animado sin audio, que se envía como sticker animado normal de WhatsApp (límite 500 KB). El video se recorta y admite **Recorte**; el GIF/WebP animado/APNG se usa completo.
+
+   En cada selector de archivo hay un botón **Desde enlace…**: pega un enlace de X/Twitter (video o GIF) o la URL directa de un GIF, video, imagen o audio y se carga igual que si lo eligieras del disco. Los GIF de X llegan como MP4 sin audio: para un sticker sin sonido usa **Sin sonido**; para ponerles sonido, **Video o GIF + audio**.
 
    En la pestaña **Video** hay cuatro pasos:
    1. **Video:** elige un video con sonido.
    2. **Tramo:** arrastra las asas verdes para marcar el inicio y el fin. El video muestra el cuadro exacto, y **−/+** mueven un cuadro.
+      Si solo quieres una parte de la imagen, usa **Recorte**: *Sin recorte*, *Libre* o *1:1* (cuadrado) muestran un recuadro sobre el video que puedes mover y ajustar desde sus esquinas. También está en la pestaña **Video o GIF + audio** cuando eliges un video.
    3. **Formato:** pulsa **Calcular opciones**. Aparece una tabla de resolución × fps con el peso estimado de cada combinación:
       - verde: cabe;
       - amarillo: cabe bajando la calidad;
       - ✕: no cabe;
-      - ★: la recomendada.
+      - ★: la recomendada, que nunca supera los 25 fps. A 30 fps, en algunos celulares el sticker no se reproduce completo o se desfasa del audio; 30 fps sigue disponible con un aviso.
+
+      Si quieres conservar el sonido en estéreo, marca **Mantener el audio en estéreo** en *Formato*: el audio pesa el doble y el panel avisa cuánto ocuparía.
    4. **Crear y enviar:** opcionalmente escribe el **paquete** y el **autor** (WhatsApp los muestra bajo el sticker), crea el sticker, revisa la vista previa y envíalo.
 3. Desde el celular puedes marcarlo como favorito para volver a usarlo.
 
 ### Idioma
 
-El panel y la página de registro se pueden cambiar entre español e inglés con el botón al lado de **☕ Apoyar**:
-
-- En español, el botón dice **🌐 English**.
-- En inglés, dice **🌐 Español**.
+El panel y la página de registro están en español, inglés y portugués. Se abren en el idioma de tu navegador (en inglés si no es ninguno de los tres) y puedes cambiarlo con **ES | EN | PT** arriba del panel o en la página de registro.
 
 La preferencia se guarda en el navegador y se mantiene al cerrar y abrir el panel.
 
@@ -86,11 +89,15 @@ La preferencia se guarda en el navegador y se mantiene al cerrar y abrir el pane
 | | Límite | Motivo |
 |---|---|---|
 | Peso del sticker | **1 MB** | El servidor de WhatsApp rechaza archivos más grandes (error 413). |
-| Peso del audio | 1 MB (≈ 10 min) | Límite de WhatsApp Web para el audio del sticker. |
+| Peso del audio | 1 MB (≈ 10 min en mono; ≈ 5 min en estéreo) | Límite de WhatsApp Web para el audio del sticker. |
 | Resolución | 64 a 512 px | WhatsApp usa 512 px. Más grande no se ve mejor y pesa más. |
 | Fluidez | hasta 30 fps | WhatsApp solo exige que cada cuadro dure al menos 8 ms. |
 
 Cuanto más largo es el tramo, menos resolución o fps caben en 1 MB: la tabla del paso 3 muestra qué cabe antes de crear nada.
+
+En estéreo (opcional) el audio usa el doble de tasa (~64 kbps) y pesa el doble.
+
+En la pestaña **Sin sonido** el límite del sticker es **500 KB**, el de los stickers animados de WhatsApp.
 
 Quien recibe el sticker necesita una versión de WhatsApp que ya reproduzca stickers con sonido. Si no la tiene, en lugar del sticker verá el aviso *«Recibiste un mensaje que no es compatible con tu versión de WhatsApp»* y tendrá que actualizar WhatsApp para verlo.
 
@@ -100,13 +107,14 @@ Quien recibe el sticker necesita una versión de WhatsApp que ya reproduzca stic
 - La extensión guarda un **registro de diagnóstico** solo en tu navegador, con los números de teléfono ocultos y sin claves. Puedes verlo, descargarlo o borrarlo desde *Herramientas de prueba* en el panel, o con clic derecho en el icono → *Opciones*.
 - La preferencia de idioma se guarda en `storage.local`.
 - No hay analíticas, publicidad ni rastreo de terceros.
-- No se envían datos al desarrollador. La extensión solo se comunica con `web.whatsapp.com` cuando envías un sticker.
+- No se envían datos al desarrollador. La extensión se comunica con `web.whatsapp.com` cuando envías un sticker y, solo si usas **Desde enlace…**, descarga la URL que pegaste. Si el enlace es de X/Twitter, consulta `api.fxtwitter.com` con el ID del tuit para obtener el video o GIF (sin cookies ni datos de tu cuenta) y lo descarga de `video.twimg.com`.
 
 ## Requisitos
 
 - **Firefox 140 o superior de escritorio**, o un derivado basado en esa versión como **Floorp 12.21+**.
 - Una cuenta de WhatsApp abierta en WhatsApp Web.
 - Permiso de acceso a `web.whatsapp.com`.
+- Para **Desde enlace…**, permiso de acceso a los sitios web que pegues (Firefox lo muestra como “Acceder a tus datos en todos los sitios web”).
 
 La extensión es solo para escritorio; no está probada en Firefox para Android. Para Chrome, Edge o Brave, usá el [proyecto original de Shirtep](https://github.com/Shirtep/WA-audio-stickers).
 
@@ -116,11 +124,12 @@ La extensión es solo para escritorio; no está probada en Firefox para Android.
 2. **La extensión aparece con error o desapareció:** moviste o borraste el archivo antes de instalarla. Instalala de nuevo desde el `.xpi`.
 3. **Pulsas el icono y no pasa nada:** recarga la pestaña de WhatsApp Web (F5). Las pestañas abiertas antes de instalar o actualizar la extensión no tienen los scripts nuevos.
 4. **El panel muestra una versión vieja:** quitá todas las copias de **Stickers con sonido** en `about:addons`, instalá la última versión y recargá WhatsApp Web.
-5. **No aparece el botón de idioma:** necesitás la versión 0.8.1 o superior y el panel recargado. El botón está al lado de **☕ Apoyar**.
+5. **No aparece el selector de idioma:** necesitás la versión 0.8.5 o superior y el panel recargado. El selector **ES | EN | PT** está arriba del panel, a la izquierda de **☕ Apoyar**.
 6. **Firefox normal no instala el XPI:** usá la [ficha de la tienda de Firefox](https://addons.mozilla.org/en-US/firefox/addon/stickers-con-sonido/) o el XPI firmado del release. Los XPI sin firmar solo funcionan en Floorp/ESR/Developer Edition/Nightly con `xpinstall.signatures.required=false`, o como complemento temporal.
 7. **En Firefox no aparece el panel:** abre `about:addons` → **Stickers con sonido** → **Permisos** y activa el acceso a `web.whatsapp.com`.
 8. **Quien lo recibe ve «Recibiste un mensaje que no es compatible con tu versión de WhatsApp»:** el sticker se envió bien, pero su WhatsApp todavía no reproduce stickers con sonido. Tiene que actualizar WhatsApp desde la tienda de su celular.
 9. **Tienes una versión antigua:** si la instalaste desde la tienda de Firefox, actualizá desde `about:addons`. Si la instalaste desde el `.xpi`, descargá la [última versión](https://github.com/Gepanzer/WA-audio-stickers-firefox/releases/latest) e instalala encima.
+10. **Falla “Desde enlace…”:** el enlace de X/Twitter tiene que ser un tuit público con video o GIF; el enlace directo tiene que apuntar a un archivo multimedia (no a una página HTML). Los archivos de más de 100 MB no se descargan.
 
 Si nada de esto lo resuelve, puede ser que tu WhatsApp Web sea distinto: WhatsApp no le da a todos la misma versión al mismo tiempo, y la extensión usa partes internas que pueden cambiar. En ese caso, repórtalo con el registro de diagnóstico.
 
@@ -143,17 +152,29 @@ Para un **problema**, incluye:
 ## Para desarrolladores
 
 - [`docs/como-funciona.md`](docs/como-funciona.md): cómo se arma un sticker con sonido (protobuf, formato del audio, límites) y cómo trabaja la extensión.
-- [`dev/`](dev/): páginas para probar la conversión sin WhatsApp y el video de calibración de sincronía.
+- [`dev/`](dev/): páginas para probar la conversión sin WhatsApp y los videos de calibración de sincronía y de audio estéreo.
 - `extension/`: código de la extensión.
 - Firefox: `npx web-ext lint --source-dir extension`, `npx web-ext run --source-dir extension` y `npx web-ext build --source-dir extension --artifacts-dir dist`.
 - En Windows también se puede ejecutar `.\build.ps1`.
 - Firmar como no listado: `npx web-ext sign --source-dir extension --channel=unlisted --api-key ... --api-secret ...`.
-- Este fork añade soporte para Firefox 140+; los cambios principales están en `extension/manifest.json`, `extension/background.js`, `extension/registro.js`, `extension/src/bridge.js`, `extension/src/i18n.js` y `extension/src/convert.js`.
+- Este fork añade soporte para Firefox 140+; los cambios principales sobre el original están en `extension/manifest.json`, `extension/background.js`, `extension/registro.js`, `extension/src/bridge.js`, `extension/src/logger.js` y los textos de navegador en `extension/src/i18n.js`.
 
 ## Créditos
 
 - Autor original: [Shirtep](https://github.com/Shirtep/WA-audio-stickers).
-- Soporte para Firefox y Floorp, e interfaz ES/EN: [Gepanzer](https://github.com/Gepanzer).
+- Soporte para Firefox y Floorp: [Gepanzer](https://github.com/Gepanzer).
+- Selector de idioma y recorte de video: [@kittyboy06](https://github.com/kittyboy06).
+- Audio en estéreo: [@SandroPacella](https://github.com/SandroPacella).
+
+## Descargo de responsabilidad
+
+Esta extensión es un proyecto personal, gratuito y sin fines de lucro, y se ofrece tal cual, sin garantías.
+
+- Las condiciones de uso de WhatsApp no autorizan herramientas de terceros como esta. WhatsApp puede limitar, suspender o cerrar las cuentas que las usen o que envíen o reenvíen stickers creados con ellas.
+- Esas decisiones las toma solo WhatsApp: no las controlo y no puedo evitarlas ni revertirlas.
+- No me hago responsable de ninguna restricción, suspensión o pérdida de cuentas, ni de otros daños, que resulten de usar esta extensión o de compartir los stickers que crea.
+
+Si te preocupa, no la uses con una cuenta que no puedas permitirte perder.
 
 ## Licencia
 

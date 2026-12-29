@@ -1,30 +1,21 @@
+// Firefox expone browser.* con promesas; Chrome expone chrome.* con promesas desde MV3.
 const api = globalThis.browser ?? globalThis.chrome;
 const $ = (id) => document.getElementById(id);
+const T = (k, vars) => (window.WAAS && WAAS.t ? WAAS.t(k, vars) : k);
 let onlyErrors = false;
 let entries = [];
 
-const langBtn = $("lang");
-const updateLangBtn = (lang) => {
-  langBtn.textContent = lang === "es" ? "🌐 English" : "🌐 Español";
-  langBtn.title = lang === "es" ? "Switch to English" : "Cambiar a español";
-};
-if (WAAS.i18n) {
-  langBtn.addEventListener("click", () => WAAS.i18n.toggle());
-  WAAS.i18n.onChange(updateLangBtn);
-  WAAS.i18n.init({
-    root: document.body,
-    initialLang: localStorage.getItem("waas-lang"),
-    defaultLang: navigator.language.toLowerCase().startsWith("es") ? "es" : "en",
-    getStored: () => api.storage.local.get({ lang: null }).then((res) => res.lang),
-    setStored: (lang) => {
-      try { localStorage.setItem("waas-lang", lang); } catch (e) { /* sin almacenamiento */ }
-      return api.storage.local.set({ lang });
-    },
-    htmlLang: true
-  });
-  updateLangBtn(WAAS.i18n.current());
-} else {
-  langBtn.style.display = "none";
+function applyLang() {
+  document.documentElement.lang = WAAS.lang;
+  document.title = T("log.title");
+  $("title").textContent = T("log.title");
+  $("desc").textContent = T("log.desc");
+  $("dl").textContent = T("log.download");
+  $("copy").textContent = T("log.copy");
+  $("errors").textContent = onlyErrors ? T("log.showAll") : T("log.onlyErrors");
+  $("clear").textContent = T("log.clear");
+  for (const b of $("langs").children) b.classList.toggle("on", b.dataset.lang === WAAS.lang);
+  render();
 }
 
 function render() {
@@ -41,12 +32,25 @@ function render() {
   const errs = entries.filter((e) => e.level === "error").length;
   const warns = entries.filter((e) => e.level === "warn").length;
   const sessions = new Set(entries.map((e) => e.session)).size;
-  $("summary").textContent = `${entries.length} entradas · ${errs} errores · ${warns} avisos · ${sessions} sesiones`;
+  $("summary").textContent = T("log.summary", { total: entries.length, errs, warns, sessions });
 }
 
 function load() {
-  api.storage.local.get({ log: [] }).then((res) => { entries = res.log || []; render(); });
+  api.storage.local.get({ log: [], lang: null }).then((res) => {
+    entries = res.log || [];
+    if (WAAS.LANGS.includes(res.lang)) WAAS.setLang(res.lang, { persist: false });
+    applyLang();
+  });
 }
+
+for (const code of WAAS.LANGS) {
+  const b = document.createElement("button");
+  b.textContent = code.toUpperCase();
+  b.dataset.lang = code;
+  b.addEventListener("click", () => WAAS.setLang(code));
+  $("langs").append(b);
+}
+WAAS.onLangChange(applyLang);
 
 $("dl").addEventListener("click", () => {
   const content = JSON.stringify({ exportado: new Date().toISOString(), version: api.runtime.getManifest().version, ua: navigator.userAgent, entradas: entries }, null, 1);
@@ -57,24 +61,22 @@ $("dl").addEventListener("click", () => {
 });
 $("copy").addEventListener("click", async () => {
   await navigator.clipboard.writeText(JSON.stringify(entries, null, 1));
-  $("copy").textContent = "Copiado";
-  setTimeout(() => ($("copy").textContent = "Copiar"), 1500);
+  $("copy").textContent = T("log.copied");
+  setTimeout(() => ($("copy").textContent = T("log.copy")), 1500);
 });
 $("errors").addEventListener("click", () => {
   onlyErrors = !onlyErrors;
-  $("errors").textContent = onlyErrors ? "Ver todo" : "Solo errores";
+  $("errors").textContent = onlyErrors ? T("log.showAll") : T("log.onlyErrors");
   render();
 });
 $("clear").addEventListener("click", () => {
-  const msg = WAAS.i18n ? WAAS.i18n.t("¿Borrar todo el registro?") : "¿Borrar todo el registro?";
-  if (!confirm(msg)) return;
+  if (!confirm(T("log.clearConfirm"))) return;
   api.storage.local.set({ log: [] }).then(load);
 });
 api.storage.onChanged.addListener((changes) => {
   if (changes.log) { entries = changes.log.newValue || []; render(); }
-  if (changes.lang && changes.lang.newValue && WAAS.i18n && changes.lang.newValue !== WAAS.i18n.current()) {
-    try { localStorage.setItem("waas-lang", changes.lang.newValue); } catch (e) { /* sin almacenamiento */ }
-    WAAS.i18n.setLang(changes.lang.newValue, false);
+  if (changes.lang && WAAS.LANGS.includes(changes.lang.newValue)) {
+    WAAS.setLang(changes.lang.newValue, { persist: false });
   }
 });
 load();

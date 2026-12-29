@@ -3,15 +3,19 @@
 (() => {
   const WAAS = (window.WAAS = window.WAAS || {});
   const log = (lvl, ev, data) => (WAAS.log ? WAAS.log(lvl, ev, data) : console.log(ev, data));
+  const T = (k, vars) => (WAAS.t ? WAAS.t(k, vars) : k);
 
   const SIDE = 512;                    // lado máximo (WhatsApp usa 512; más grande no se ve mejor y pesa 4 veces más)
   const MAX_STICKER_BYTES = 1_000_000; // el servidor de WhatsApp rechaza stickers más pesados (HTTP 413)
   const SAFE_BYTES = 900_000;          // margen para la estimación (verde = estimado ≤ 900 KB)
+  const MAX_SILENT_STICKER_BYTES = 500_000; // sticker animado normal: límite publicado por WhatsApp (500 KB)
+  const SAFE_SILENT_BYTES = 450_000;        // margen para la estimación de stickers sin sonido
   const MAX_AUDIO_BYTES = 1_000_000;   // límite de WhatsApp Web para el audio del sticker
   const SAMPLE_RATE = 48000;
   const CAPTURE_MEM_BYTES = 320e6;     // memoria máxima para los cuadros capturados (10 s a 30 fps caben a 512 px)
   const SIDES = [512, 448, 384, 320, 256, 224, 192, 160, 128, 96, 64];
   const FPS_LIST = [30, 25, 20, 15, 12, 10, 8, 6, 5];
+  const MAX_REC_FPS = 25; // tope de la combinación recomendada
   const Q_MIN = 0.15;
   // Calidad WebP por lado: con menos píxeles conviene comprimir menos.
   const Q_BY_SIDE = { 512: 0.75, 448: 0.7, 384: 0.65, 320: 0.6, 256: 0.55, 224: 0.55, 192: 0.5, 160: 0.5, 128: 0.45, 96: 0.45, 64: 0.4 };
@@ -44,7 +48,7 @@
       v.playsInline = true;
       v.preload = "auto";
       const url = URL.createObjectURL(file);
-      const timer = setTimeout(() => reject(new Error("Tiempo agotado cargando el video")), 30000);
+      const timer = setTimeout(() => reject(new Error(T("conv.videoTimeout"))), 30000);
       v.onloadeddata = async () => {
         clearTimeout(timer);
         // Algunos videos recortados conservan marcas de tiempo que no empiezan en 0
@@ -74,7 +78,7 @@
       v.onerror = () => {
         clearTimeout(timer);
         const e = v.error;
-        reject(new Error("El navegador no pudo leer el video" + (e ? ` (código ${e.code}: ${e.message || "formato no soportado"})` : "")));
+        reject(new Error(e ? T("conv.videoReadErrDetail", { code: e.code, msg: e.message || T("conv.unsupportedFormat") }) : T("conv.videoReadErr")));
       };
       v.src = url;
       v._waasUrl = url;
@@ -84,7 +88,7 @@
   function seek(v, t) {
     return new Promise((resolve, reject) => {
       if (Math.abs(v.currentTime - t) < 0.0005 && v.readyState >= 2) return resolve();
-      const timer = setTimeout(() => { v.removeEventListener("seeked", done); reject(new Error(`Tiempo agotado buscando el segundo ${t.toFixed(2)}`)); }, 8000);
+      const timer = setTimeout(() => { v.removeEventListener("seeked", done); reject(new Error(T("conv.seekTimeout", { sec: t.toFixed(2) }))); }, 8000);
       function done() { clearTimeout(timer); resolve(); }
       v.addEventListener("seeked", done, { once: true });
       v.currentTime = t;
@@ -95,12 +99,16 @@
   const srcW = (s) => s.videoWidth || s.displayWidth || s.width;
   const srcH = (s) => s.videoHeight || s.displayHeight || s.height;
 
-  function drawFrame(ctx, v, mode, side) {
+  function drawFrame(ctx, v, mode, side, crop) {
     const vw = srcW(v), vh = srcH(v);
+    const sx = crop ? Math.max(0, crop.x * vw) : 0;
+    const sy = crop ? Math.max(0, crop.y * vh) : 0;
+    const sw = crop ? Math.max(1, Math.min(vw - sx, crop.w * vw)) : vw;
+    const sh = crop ? Math.max(1, Math.min(vh - sy, crop.h * vh)) : vh;
     ctx.clearRect(0, 0, side, side);
-    const s = mode === "recortar" ? Math.max(side / vw, side / vh) : Math.min(side / vw, side / vh);
-    const w = vw * s, h = vh * s;
-    ctx.drawImage(v, (side - w) / 2, (side - h) / 2, w, h);
+    const s = mode === "recortar" ? Math.max(side / sw, side / sh) : Math.min(side / sw, side / sh);
+    const w = sw * s, h = sh * s;
+    ctx.drawImage(v, sx, sy, sw, sh, (side - w) / 2, (side - h) / 2, w, h);
   }
 
   async function probeVideo(file) {
@@ -113,13 +121,13 @@
     }
   }
 
-  function makeSnapper(side, mode) {
+  function makeSnapper(side, mode, crop) {
     const canvas = new OffscreenCanvas(side, side);
     const ctx = canvas.getContext("2d");
     const fpCanvas = new OffscreenCanvas(32, 32);
     const fpCtx = fpCanvas.getContext("2d", { willReadFrequently: true });
     return (v) => {
-      drawFrame(ctx, v, mode, side);
+      drawFrame(ctx, v, mode, side, crop);
       fpCtx.clearRect(0, 0, 32, 32);
       fpCtx.drawImage(canvas, 0, 0, 32, 32);
       const fp = fpCtx.getImageData(0, 0, 32, 32).data;
@@ -129,19 +137,19 @@
 
   // Captura reproduciendo el video y tomando cada cuadro mostrado (requestVideoFrameCallback).
   // Es mucho más rápida que saltar cuadro por cuadro en videos largos.
-  function captureByPlayback(v, t0, dur, fps, side, mode, onProgress, signal) {
+  function captureByPlayback(v, t0, dur, fps, side, mode, onProgress, signal, crop) {
     return new Promise((resolve, reject) => {
-      if (typeof v.requestVideoFrameCallback !== "function") return reject(new Error("sin requestVideoFrameCallback"));
+      if (typeof v.requestVideoFrameCallback !== "function") return reject(new Error(T("conv.noRvfc")));
       const n = Math.max(1, Math.round(dur * fps));
-      const T = Array.from({ length: n }, (_, k) => t0 + (k + 0.5) / fps);
+      const times = Array.from({ length: n }, (_, k) => t0 + (k + 0.5) / fps);
       const tEnd = t0 + dur;
       const slots = new Array(n);
-      const snap = makeSnapper(side, mode);
+      const snap = makeSnapper(side, mode, crop);
       let next = 0, last = null, pendingFirst = 0, done = false, presented = 0;
       // El elemento se adjunta al documento (casi invisible) para que el navegador componga sus cuadros.
       v.style.cssText = "position:fixed;right:0;bottom:0;width:4px;height:4px;opacity:0.01;pointer-events:none;z-index:-1";
       document.body.appendChild(v);
-      let watchdog = setTimeout(() => finish(new Error("La reproducción no entregó cuadros")), 4000);
+      let watchdog = setTimeout(() => finish(new Error(T("conv.playbackNoFrames"))), 4000);
       const finish = (err) => {
         if (done) return;
         done = true;
@@ -160,17 +168,17 @@
         if (done) return;
         if (signal && signal.aborted) return finish(new DOMException("Cancelado por el usuario", "AbortError"));
         clearTimeout(watchdog);
-        watchdog = setTimeout(() => finish(new Error("La reproducción se detuvo")), 4000);
+        watchdog = setTimeout(() => finish(new Error(T("conv.playbackStopped"))), 4000);
         presented++;
         const mt = meta.mediaTime;
         // Los puntos de muestreo anteriores a este cuadro pertenecen al cuadro previo.
-        while (next < n && T[next] < mt - 1e-4) {
+        while (next < n && times[next] < mt - 1e-4) {
           if (last) { slots[next++] = last; last.used = true; } else { pendingFirst++; next++; }
         }
         if (last && !last.used) last.bmpPromise.then((b) => b.close());
         last = snap(v);
         if (pendingFirst) { for (let i = 0; i < pendingFirst; i++) slots[i] = last; last.used = true; pendingFirst = 0; }
-        if (onProgress && presented % 10 === 0) onProgress(`Leyendo cuadros ${next}/${n}`, next / n);
+        if (onProgress && presented % 10 === 0) onProgress(T("conv.readingFrames", { cur: next, total: n }), next / n);
         if (next >= n || mt >= tEnd || v.ended) return finish();
         v.requestVideoFrameCallback(cb);
       };
@@ -184,9 +192,9 @@
   }
 
   // Captura saltando cuadro por cuadro (respaldo, más lenta pero no depende de la reproducción).
-  async function captureBySeeking(v, t0, dur, fps, side, mode, onProgress, signal) {
+  async function captureBySeeking(v, t0, dur, fps, side, mode, onProgress, signal, crop) {
     const n = Math.max(1, Math.round(dur * fps));
-    const snap = makeSnapper(side, mode);
+    const snap = makeSnapper(side, mode, crop);
     const maxT = Math.max(0, v.duration - 0.001);
     const slots = [];
     for (let i = 0; i < n; i++) {
@@ -197,18 +205,18 @@
       const s = snap(v);
       s.used = true;
       slots.push(s);
-      if (onProgress && (i % 5 === 0 || i === n - 1)) onProgress(`Leyendo cuadros ${i + 1}/${n}`, (i + 1) / n);
+      if (onProgress && (i % 5 === 0 || i === n - 1)) onProgress(T("conv.readingFrames", { cur: i + 1, total: n }), (i + 1) / n);
     }
     return { slots, presented: n };
   }
 
   // Por defecto se salta cuadro por cuadro: es más lento pero exacto (cada instante recibe su cuadro).
   // La reproducción queda como respaldo si un salto se atasca.
-  async function captureFrames(file, start, dur, fps, side, mode, onProgress, signal, method = "saltos") {
+  async function captureFrames(file, start, dur, fps, side, mode, onProgress, signal, method = "saltos", crop = null) {
     const t0 = performance.now();
     let v = await loadVideo(file);
     try {
-      if (!v.videoWidth || !v.videoHeight) throw new Error("El video no tiene imagen (¿es solo audio?)");
+      if (!v.videoWidth || !v.videoHeight) throw new Error(T("conv.noVideoImage"));
       const offset = v._waasOffset || 0;
       const methods = method === "reproduccion" ? ["reproduccion", "saltos"] : ["saltos", "reproduccion"];
       let res, metodo;
@@ -216,8 +224,8 @@
         metodo = methods[i];
         try {
           res = metodo === "saltos"
-            ? await captureBySeeking(v, offset + start, dur, fps, side, mode, onProgress, signal)
-            : await captureByPlayback(v, offset + start, dur, fps, side, mode, onProgress, signal);
+            ? await captureBySeeking(v, offset + start, dur, fps, side, mode, onProgress, signal, crop)
+            : await captureByPlayback(v, offset + start, dur, fps, side, mode, onProgress, signal, crop);
           break;
         } catch (e) {
           if ((e && e.name === "AbortError") || i === methods.length - 1) throw e;
@@ -260,9 +268,9 @@
   }
 
   async function openDecoder(file) {
-    if (typeof ImageDecoder === "undefined") throw new Error("Este navegador no puede leer GIF animados (falta ImageDecoder). Actualiza Firefox a 133+, Chrome o Edge.");
+    if (typeof ImageDecoder === "undefined") throw new Error(T("conv.noImageDecoder"));
     const type = imageType(file);
-    if (!(await ImageDecoder.isTypeSupported(type))) throw new Error("El navegador no puede leer imágenes " + type);
+    if (!(await ImageDecoder.isTypeSupported(type))) throw new Error(T("conv.unsupportedImg", { type }));
     const dec = new ImageDecoder({ data: await file.arrayBuffer(), type });
     await dec.completed;
     await dec.tracks.ready;
@@ -321,7 +329,7 @@
         const s = snap(image);
         image.close();
         byIndex.set(needed[j], { bmp: await s.bmpPromise, fp: s.fp });
-        if (onProgress && (j % 5 === 0 || j === needed.length - 1)) onProgress(`Leyendo cuadros del GIF ${j + 1}/${needed.length}`, (j + 1) / needed.length);
+        if (onProgress && (j % 5 === 0 || j === needed.length - 1)) onProgress(T("conv.readingGif", { cur: j + 1, total: needed.length }), (j + 1) / needed.length);
       }
     } finally {
       dec.close();
@@ -334,7 +342,7 @@
   // Imagen fija (JPG, PNG, WebP…). En un GIF se toma el primer cuadro.
   async function probeImage(file) {
     let bmp;
-    try { bmp = await createImageBitmap(file); } catch (e) { throw new Error("El navegador no pudo leer la imagen (" + (e && e.message ? e.message : e) + ")"); }
+    try { bmp = await createImageBitmap(file); } catch (e) { throw new Error(T("conv.readImgErr", { msg: e && e.message ? e.message : e })); }
     const out = { width: bmp.width, height: bmp.height, animated: false };
     bmp.close();
     if (isAnimationFile(file) && typeof ImageDecoder !== "undefined") {
@@ -371,7 +379,7 @@
   function readChunks(bytes) {
     const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const tag = (o) => String.fromCharCode(bytes[o], bytes[o + 1], bytes[o + 2], bytes[o + 3]);
-    if (tag(0) !== "RIFF" || tag(8) !== "WEBP") throw new Error("El canvas no devolvió un WebP válido");
+    if (tag(0) !== "RIFF" || tag(8) !== "WEBP") throw new Error(T("conv.invalidWebp"));
     const chunks = [];
     let i = 12;
     while (i + 8 <= bytes.length) {
@@ -407,10 +415,10 @@
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     const blob = await canvas.convertToBlob({ type: "image/webp", quality });
-    if (blob.type !== "image/webp") throw new Error("Este navegador no puede generar WebP (devolvió " + blob.type + "). Actualiza Firefox 140+, Chrome o Edge.");
+    if (blob.type !== "image/webp") throw new Error(T("conv.noWebpSupport", { type: blob.type }));
     const bytes = new Uint8Array(await blob.arrayBuffer());
     const parts = readChunks(bytes).filter((c) => c.fourcc === "ALPH" || c.fourcc === "VP8 " || c.fourcc === "VP8L");
-    if (!parts.some((c) => c.fourcc === "VP8 " || c.fourcc === "VP8L")) throw new Error("WebP sin datos de imagen");
+    if (!parts.some((c) => c.fourcc === "VP8 " || c.fourcc === "VP8L")) throw new Error(T("conv.webpNoData"));
     const payload = concat(parts.map((c) => chunk(c.fourcc, c.data)));
     const hasAlpha = parts.some((c) => c.fourcc === "ALPH" || c.fourcc === "VP8L");
     return { payload, hasAlpha };
@@ -497,6 +505,7 @@
   // solo si hace falta para no pasar de 1 MB.
   async function encodeWebp(an, side, fps, exifMeta, { onProgress, signal, syncMs = 0, still = false }) {
     const { frames, dur, captureFps } = an;
+    const limit = an.silent ? MAX_SILENT_STICKER_BYTES : MAX_STICKER_BYTES;
     const canvas = new OffscreenCanvas(side, side);
     const ctx = canvas.getContext("2d");
     const p = plan(frames.length, dur, fps, captureFps);
@@ -511,7 +520,7 @@
       // Con la muestra del análisis se salta directo a una calidad que probablemente quepa.
       if (best && an.sampleBytes && i < qList.length - 1) {
         const ratio = sampleAvg(an, side, q) / sampleAvg(an, side, best.q);
-        if (ratio > 0 && best.bytes.length * ratio > MAX_STICKER_BYTES * 0.98) { attempts.push({ q, saltado: true, previsto: Math.round(best.bytes.length * ratio) }); continue; }
+        if (ratio > 0 && best.bytes.length * ratio > limit * 0.98) { attempts.push({ q, saltado: true, previsto: Math.round(best.bytes.length * ratio) }); continue; }
       }
       const cache = new Map();
       const out = [];
@@ -527,18 +536,18 @@
         prevF = f;
         if (prev && sameBytes(prev.payload, enc.payload)) prev.durationMs += p[k].durationMs;
         else out.push({ payload: enc.payload, hasAlpha: enc.hasAlpha, durationMs: p[k].durationMs });
-        if (onProgress && k % 10 === 0) onProgress(`Codificando (${side} px, ${fps} fps, calidad ${Math.round(q * 100)}) ${k + 1}/${p.length}`, (k + 1) / p.length);
+        if (onProgress && k % 10 === 0) onProgress(T("conv.encoding", { side, fps, q: Math.round(q * 100), cur: k + 1, total: p.length }), (k + 1) / p.length);
       }
       // Compensación de desfase: el primer cuadro se muestra syncMs más, para que la imagen espere al audio.
       if (syncMs > 0 && !still) out[0] = { ...out[0], durationMs: out[0].durationMs + syncMs };
       const bytes = still ? buildStillWebp(out[0], exifWhatsApp(exifMeta), side) : buildAnimatedWebp(out, exifWhatsApp(exifMeta), side);
       attempts.push({ q, bytes: bytes.length, cuadros: out.length });
       best = { bytes, side, fps, q, frames: out.length };
-      if (bytes.length <= MAX_STICKER_BYTES) break;
+      if (bytes.length <= limit) break;
     }
     log("info", "webp:intentos", { side, fps, intentos: attempts });
-    if (!best || best.bytes.length > MAX_STICKER_BYTES) {
-      throw new Error(`No cabe en 1 MB ni con la calidad mínima (${Math.round(best.bytes.length / 1000)} KB). Elige menos fps o menos resolución.`);
+    if (!best || best.bytes.length > limit) {
+      throw new Error(T("conv.tooBig", { kb: Math.round(best.bytes.length / 1000), limit: an.silent ? "500 KB" : "1 MB" }));
     }
     return best;
   }
@@ -569,7 +578,7 @@
           const dctx = new OfflineAudioContext(1, SAMPLE_RATE, SAMPLE_RATE);
           return await dctx.decodeAudioData(buf);
         } catch (e) {
-          const err = new Error("No se pudo leer el audio. ¿El archivo tiene sonido? (" + (e && e.message ? e.message : e) + ")");
+          const err = new Error(T("conv.audioReadErr", { msg: e && e.message ? e.message : e }));
           err.cause = e;
           throw err;
         }
@@ -597,35 +606,43 @@
     return { duration: d.duration, channels: d.numberOfChannels, peaks, peakMax: max };
   }
 
-  async function extractAudio(file, start, dur, fadeMs = 0) {
+  // Devuelve un Float32Array por canal: 1 (mono, lo habitual) o 2 si se pide estéreo y el original lo es.
+  async function extractAudio(file, start, dur, fadeMs = 0, stereo = false) {
     const decoded = await decodeAudioFile(file);
-    if (decoded.duration < start + 0.05) throw new Error(`El audio dura ${decoded.duration.toFixed(2)} s y el tramo empieza en ${start.toFixed(2)} s`);
+    if (decoded.duration < start + 0.05) throw new Error(T("conv.audioShort", { dur: decoded.duration.toFixed(2), start: start.toFixed(2) }));
     const len = Math.max(1, Math.round(dur * SAMPLE_RATE));
-    const octx = new OfflineAudioContext(1, len, SAMPLE_RATE);
+    const channels = stereo && decoded.numberOfChannels >= 2 ? 2 : 1;
+    const octx = new OfflineAudioContext(channels, len, SAMPLE_RATE);
     const src = octx.createBufferSource();
     src.buffer = decoded;
-    src.connect(octx.destination); // mezcla a mono
+    src.connect(octx.destination); // 1 canal: mezcla a mono; 2: estéreo (5.1 y similares se reducen a estéreo)
     src.start(0, start, dur);
     const rendered = await octx.startRendering();
-    const pcm = rendered.getChannelData(0);
+    const chans = Array.from({ length: channels }, (_, c) => rendered.getChannelData(c));
     // Fundido muy corto en los bordes: un corte a mitad de una onda suena como un "clic".
     if (fadeMs > 0) {
-      const f = Math.min(Math.floor(pcm.length / 2), Math.round((fadeMs / 1000) * SAMPLE_RATE));
-      for (let i = 0; i < f; i++) { const g = i / f; pcm[i] *= g; pcm[pcm.length - 1 - i] *= g; }
+      for (const pcm of chans) {
+        const f = Math.min(Math.floor(pcm.length / 2), Math.round((fadeMs / 1000) * SAMPLE_RATE));
+        for (let i = 0; i < f; i++) { const g = i / f; pcm[i] *= g; pcm[pcm.length - 1 - i] *= g; }
+      }
     }
     let peak = 0, sumsq = 0;
-    for (let i = 0; i < pcm.length; i++) { const a = Math.abs(pcm[i]); if (a > peak) peak = a; sumsq += pcm[i] * pcm[i]; }
-    const rms = Math.sqrt(sumsq / pcm.length);
-    log("info", "audio:pcm", { canalesOriginales: decoded.numberOfChannels, rateOriginal: decoded.sampleRate, duracionAudio: decoded.duration, muestras: pcm.length, pico: +peak.toFixed(4), rms: +rms.toFixed(4) });
+    for (const pcm of chans) for (let i = 0; i < pcm.length; i++) { const a = Math.abs(pcm[i]); if (a > peak) peak = a; sumsq += pcm[i] * pcm[i]; }
+    const rms = Math.sqrt(sumsq / (len * channels));
+    log("info", "audio:pcm", { canalesOriginales: decoded.numberOfChannels, canales: channels, rateOriginal: decoded.sampleRate, duracionAudio: decoded.duration, muestras: len, pico: +peak.toFixed(4), rms: +rms.toFixed(4) });
     if (peak < 0.0005) log("warn", "audio:silencio", "El tramo elegido parece no tener sonido");
-    return pcm;
+    return chans;
   }
 
-  async function encodeOpus(pcm, bitrate = 32000) {
-    if (typeof AudioEncoder === "undefined") throw new Error("Este navegador no tiene WebCodecs (AudioEncoder). Actualiza Firefox a 130+, Chrome o Edge.");
-    const base = { codec: "opus", sampleRate: SAMPLE_RATE, numberOfChannels: 1, bitrate };
+  async function encodeOpus(chans, bitrate = 32000) {
+    if (typeof AudioEncoder === "undefined") throw new Error(T("conv.noAudioEncoder"));
+    const nch = chans.length;
+    const base = { codec: "opus", sampleRate: SAMPLE_RATE, numberOfChannels: nch, bitrate };
+    // Mono: el modo de voz, como los stickers de WhatsApp. Estéreo: el modo de música, que conserva más detalle.
+    const opus = nch === 2 ? { frameDuration: 20000, complexity: 10, application: "audio", signal: "music" }
+      : { frameDuration: 20000, complexity: 10, application: "voip", signal: "voice" };
     const candidates = [
-      { ...base, bitrateMode: "variable", opus: { frameDuration: 20000, complexity: 10, application: "voip", signal: "voice" } },
+      { ...base, bitrateMode: "variable", opus },
       { ...base, bitrateMode: "variable", opus: { frameDuration: 20000 } },
       base,
     ];
@@ -633,7 +650,7 @@
     for (const c of candidates) {
       try { if ((await AudioEncoder.isConfigSupported(c)).supported) { config = c; break; } } catch (e) { /* probar siguiente */ }
     }
-    if (!config) throw new Error("El navegador no puede codificar Opus con WebCodecs");
+    if (!config) throw new Error(T("conv.noOpus"));
     const packets = [];
     let description = null;
     let encError = null;
@@ -651,10 +668,12 @@
     });
     enc.configure(config);
     const BLOCK = 960 * 50;
-    for (let i = 0; i < pcm.length; i += BLOCK) {
-      const n = Math.min(BLOCK, pcm.length - i);
-      const data = new Float32Array(pcm.subarray(i, i + n));
-      const ad = new AudioData({ format: "f32-planar", sampleRate: SAMPLE_RATE, numberOfFrames: n, numberOfChannels: 1, timestamp: Math.round((i / SAMPLE_RATE) * 1e6), data });
+    const total = chans[0].length;
+    for (let i = 0; i < total; i += BLOCK) {
+      const n = Math.min(BLOCK, total - i);
+      const data = new Float32Array(n * nch); // planar: todo el canal 0, luego todo el canal 1
+      chans.forEach((pcm, c) => data.set(pcm.subarray(i, i + n), c * n));
+      const ad = new AudioData({ format: "f32-planar", sampleRate: SAMPLE_RATE, numberOfFrames: n, numberOfChannels: nch, timestamp: Math.round((i / SAMPLE_RATE) * 1e6), data });
       enc.encode(ad);
       ad.close();
     }
@@ -690,7 +709,7 @@
       while (len >= 255) { lacing.push(255); len -= 255; }
       lacing.push(len);
     }
-    if (lacing.length > 255) throw new Error("Página Ogg con demasiados segmentos");
+    if (lacing.length > 255) throw new Error(T("conv.oggSegments"));
     const dataLen = packetList.reduce((a, p) => a + p.length, 0);
     const page = new Uint8Array(27 + lacing.length + dataLen);
     const dv = new DataView(page.buffer);
@@ -708,11 +727,11 @@
     dv.setUint32(22, oggCrc(page), true);
     return page;
   }
-  function buildOggOpus(packets, preSkip, totalSamples) {
+  function buildOggOpus(packets, preSkip, totalSamples, channels = 1) {
     const serial = (Math.random() * 0xffffffff) >>> 0;
     const head = new Uint8Array(19);
     head.set(te.encode("OpusHead"), 0);
-    head[8] = 1; head[9] = 1;
+    head[8] = 1; head[9] = channels; // versión 1; canales (familia de mapeo 0: 1 o 2)
     new DataView(head.buffer).setUint16(10, preSkip, true);
     new DataView(head.buffer).setUint32(12, SAMPLE_RATE, true);
     const vendor = te.encode("WAAudioStickers");
@@ -744,7 +763,7 @@
     try {
       const ctx = new OfflineAudioContext(1, SAMPLE_RATE, SAMPLE_RATE);
       const buf = await ctx.decodeAudioData(bytes.slice().buffer);
-      return { ok: true, duracion: +buf.duration.toFixed(3) };
+      return { ok: true, duracion: +buf.duration.toFixed(3), canales: buf.numberOfChannels };
     } catch (e) {
       return { ok: false, error: String(e && e.message ? e.message : e) };
     }
@@ -765,8 +784,14 @@
     const meta = { "sticker-pack-id": await packIdFor(packName, publisher) };
     if (packName) meta["sticker-pack-name"] = packName;
     if (publisher) meta["sticker-pack-publisher"] = publisher;
-    meta.emojis = ["🔊"];
-    meta["sound-sha256"] = soundSha;
+    if (soundSha) {
+      // Sticker con sonido: el audio va aparte y el EXIF lo identifica con su SHA-256.
+      meta.emojis = ["🔊"];
+      meta["sound-sha256"] = soundSha;
+    } else {
+      // Sticker normal (sin audio): mismo formato EXIF, sin sound-sha256.
+      meta.emojis = ["🔇"];
+    }
     return meta;
   }
   // Cambia los metadatos (EXIF) de un sticker ya creado sin volver a codificarlo.
@@ -796,24 +821,26 @@
   //   "independiente" cada uno conserva su duración (WhatsApp no exige que coincidan).
   // Si la animación es más larga que el audio, con "repetir"/"congelar" se corta al largo del audio.
   // Una imagen fija siempre dura lo que el audio.
+  // audio === null (o undefined en "silent") crea un sticker animado normal, sin pista de audio.
   async function analyze({ file, start = 0, duration, mode = "ajustar", visual, audio, fit = "repetir", onProgress, signal }) {
     if (!visual) visual = { kind: "video", file, start, dur: duration };
-    if (!audio) audio = { file: visual.file, start: visual.start, dur: visual.dur };
+    if (audio === undefined) audio = { file: visual.file, start: visual.start, dur: visual.dur };
+    const silent = audio == null;
     const prog = onProgress || (() => {});
     const t0 = performance.now();
-    const vDur = visual.kind === "image" ? audio.dur : visual.dur;
-    const dur = visual.kind === "image" || fit !== "independiente" ? audio.dur : vDur; // duración del sticker
-    const capDur = Math.min(vDur, dur);                                                // lo que se captura
-    const base = { file: visual.file, start: visual.start || 0, visual, audio, fit, dur, vDur, mode };
+    const vDur = visual.kind === "image" ? (silent ? 0 : audio.dur) : visual.dur;
+    const dur = silent ? vDur : visual.kind === "image" || fit !== "independiente" ? audio.dur : vDur; // duración del sticker
+    const capDur = Math.min(vDur, dur);                                                               // lo que se captura
+    const base = { file: visual.file, start: visual.start || 0, visual, audio, fit, dur, vDur, mode, silent };
 
     if (visual.kind === "image") {
       // Un solo cuadro que dura todo el audio: no hay combinaciones de fps que elegir.
-      log("info", "analizar:parametros", { tipo: "imagen", archivo: visual.file.name, bytes: visual.file.size, duracionAudio: audio.dur, modo: mode });
-      prog("Leyendo la imagen…", 0.3);
+      log("info", "analizar:parametros", { tipo: "imagen", archivo: visual.file.name, bytes: visual.file.size, duracionAudio: silent ? 0 : audio.dur, modo: mode });
+      prog(T("conv.readingImage"), 0.3);
       const f = await captureImage(visual.file, SIDE, mode);
       const cells = SIDES.map((side) => ({ side, fps: 1, estado: "ok", score: side }));
       const an = { ...base, frames: [f], captureFps: 1, captureSide: SIDE, distinct: { 1: 1 }, cells, auto: cells[0], ms: Math.round(performance.now() - t0) };
-      prog("Imagen lista", 1);
+      prog(T("conv.imageReady"), 1);
       return an;
     }
 
@@ -822,12 +849,12 @@
     const captureSide = Math.max(64, Math.min(SIDE, Math.floor(Math.sqrt(CAPTURE_MEM_BYTES / (4 * slots)))));
     log("info", "analizar:parametros", {
       tipo: visual.kind, archivo: visual.file.name, bytes: visual.file.size, inicio: visual.start || 0, duracionImagen: vDur,
-      audioAparte: audio.file !== visual.file, duracionAudio: audio.dur, ajuste: fit, duracionSticker: dur, modo: mode, captureFps, captureSide,
+      audioAparte: !silent && audio.file !== visual.file, duracionAudio: silent ? 0 : audio.dur, ajuste: fit, duracionSticker: dur, modo: mode, captureFps, captureSide,
     });
     const capProg = (t, f) => prog(t, f * 0.8);
     const captured = visual.kind === "gif"
       ? await captureAnimation(visual.file, capDur, captureFps, captureSide, mode, capProg, signal)
-      : await captureFrames(visual.file, visual.start || 0, capDur, captureFps, captureSide, mode, capProg, signal);
+      : await captureFrames(visual.file, visual.start || 0, capDur, captureFps, captureSide, mode, capProg, signal, "saltos", visual.crop || null);
     const frames = fitTimeline(captured, capDur, dur, captureFps, fit);
     const sides = SIDES.filter((x) => x <= captureSide);
     const fpsList = FPS_LIST.filter((x) => x <= captureFps);
@@ -860,27 +887,30 @@
         for (const f of sample) { checkAbort(signal); sum += (await encodeStaticFrame(f.bmp, q, canvas, ctx)).payload.length; }
         sampleBytes[side][q] = sum / sample.length;
       }
-      prog("Calculando opciones…", 0.8 + (0.2 * ++done) / sides.length);
+      prog(T("conv.calculating"), 0.8 + (0.2 * ++done) / sides.length);
     }
     const overhead = 32; // cabecera ANMF + chunk
     const cells = [];
+    const safeBytes = silent ? SAFE_SILENT_BYTES : SAFE_BYTES;
     for (const side of SIDES) for (const fps of FPS_LIST) {
       if (!sampleBytes[side] || distinct[fps] == null) { cells.push({ side, fps, estado: "fuera" }); continue; }
       const n = distinct[fps];
       const est = (sampleBytes[side][Q_BY_SIDE[side]] + overhead) * n + 400;
       const estMin = (sampleBytes[side][Q_MIN] + overhead) * n + 400;
-      const estado = est <= SAFE_BYTES ? "ok" : estMin <= SAFE_BYTES ? "baja" : "no";
+      const estado = est <= safeBytes ? "ok" : estMin <= safeBytes ? "baja" : "no";
       cells.push({ side, fps, est: Math.round(est), estMin: Math.round(estMin), estado, score: score(side, fps) });
     }
-    const pick = (st) => cells.filter((c) => c.estado === st).sort((x, y) => y.score - x.score)[0];
-    const auto = pick("ok") || pick("baja") || null;
+    // La recomendada (★) no pasa de 25 fps: a 30 fps algunos celulares cortan el sticker o lo desfasan
+    // del audio. 30 fps sigue disponible en la tabla, y solo se recomienda si nada más cabe.
+    const pick = (st, maxFps = Infinity) => cells.filter((c) => c.estado === st && c.fps <= maxFps).sort((x, y) => y.score - x.score)[0];
+    const auto = pick("ok", MAX_REC_FPS) || pick("baja", MAX_REC_FPS) || pick("ok") || pick("baja") || null;
     const an = { ...base, frames, captureFps, captureSide, sampleBytes, distinct, cells, auto, ms: Math.round(performance.now() - t0) };
     log("info", "analizar:resultado", {
       ms: an.ms, captureFps, captureSide, distintos: distinct, muestra: M,
       auto: auto && { side: auto.side, fps: auto.fps, est: auto.est, estado: auto.estado },
       caben: cells.filter((c) => c.estado === "ok").length, conMenosCalidad: cells.filter((c) => c.estado === "baja").length,
     });
-    prog("Opciones listas", 1);
+    prog(T("conv.optionsReady"), 1);
     return an;
   }
 
@@ -890,55 +920,72 @@
     an.frames = null;
   }
 
+  // Tasa de bits y peso máximo del audio para una duración: baja en clips largos para no pasar de
+  // 1 MB (límite de WhatsApp para el audio). En estéreo se usa el doble (unos 32 kbps por canal).
+  function audioPlan(dur, channels = 1) {
+    const [minBr, maxBr] = channels === 2 ? [24000, 64000] : [12000, 32000];
+    const bitrate = Math.max(minBr, Math.min(maxBr, Math.floor((0.9 * MAX_AUDIO_BYTES * 8) / dur)));
+    const bytes = Math.round((bitrate / 8) * dur);
+    return { bitrate, bytes, fits: bytes <= 0.97 * MAX_AUDIO_BYTES, maxMinutes: Math.floor((0.9 * MAX_AUDIO_BYTES * 8) / minBr / 60) };
+  }
+
   // Paso 2: codifica el audio y el sticker con la combinación elegida.
-  async function create(an, { side, fps, syncMs = 0, still = false, audio = null, onProgress, signal, packName = "", publisher = "" }) {
-    if (!an || !an.frames) throw new Error("Primero calcula las opciones del tramo");
-    syncMs = Math.max(0, Math.min(1000, Math.round(+syncMs || 0)));
-    still = !!still && an.visual.kind === "image";
+  // Si no hay audio (an.audio == null y audio == null) crea un sticker animado normal, sin pista de audio.
+  async function create(an, { side, fps, syncMs = 0, still = false, stereo = false, audio = null, onProgress, signal, packName = "", publisher = "" }) {
+    if (!an || !an.frames) throw new Error(T("conv.calcFirst"));
     const prog = onProgress || (() => {});
     const t0 = performance.now();
     const { dur } = an;
     // El audio puede cambiar después del análisis sin recalcular: con "independiente" no afecta a los cuadros.
     const A = audio || an.audio;
-    if (an.visual.kind === "image" || an.fit !== "independiente") {
-      if (Math.abs(A.dur - an.audio.dur) > 0.002) throw new Error("La duración del audio cambió: vuelve a calcular las opciones");
+    const silent = !A;
+    syncMs = silent ? 0 : Math.max(0, Math.min(1000, Math.round(+syncMs || 0)));
+    still = (silent || !!still) && an.visual.kind === "image";
+    if (!silent && (an.visual.kind === "image" || an.fit !== "independiente")) {
+      if (Math.abs(A.dur - an.audio.dur) > 0.002) throw new Error(T("conv.audioChanged"));
     }
     const cell = an.cells.find((c) => c.side === side && c.fps === fps);
-    log("info", "crear:parametros", { side, fps, compensacionMs: syncMs, estatico: still, estimado: cell && cell.est, estado: cell && cell.estado });
+    log("info", "crear:parametros", { side, fps, compensacionMs: syncMs, estatico: still, estereo: !silent && !!stereo, sinAudio: silent, estimado: cell && cell.est, estado: cell && cell.estado });
 
-    // Audio: la tasa de bits baja en clips largos para no pasar de 1 MB (límite de WhatsApp).
-    const bitrate = Math.max(12000, Math.min(32000, Math.floor((0.9 * MAX_AUDIO_BYTES * 8) / A.dur)));
-    if ((bitrate / 8) * A.dur > 0.97 * MAX_AUDIO_BYTES) throw new Error(`Con ${Math.round(A.dur)} s el audio no cabe en 1 MB (límite de WhatsApp). Máximo unos ${Math.floor((0.9 * MAX_AUDIO_BYTES * 8) / 12000 / 60)} minutos.`);
-    prog("Extrayendo audio…", 0);
-    // Un audio aparte se corta donde el usuario quiera: se suaviza el corte para evitar clics.
-    const pcm = await extractAudio(A.file, A.start, A.dur, A.file !== an.visual.file ? 8 : 0);
-    checkAbort(signal);
-    prog("Codificando audio…", 0.05);
-    const { packets, preSkip, config } = await encodeOpus(pcm, bitrate);
-    const ogg = buildOggOpus(packets, preSkip, pcm.length);
-    if (ogg.length > MAX_AUDIO_BYTES) throw new Error(`El audio pesa ${Math.round(ogg.length / 1000)} KB (máximo 1000 KB)`);
-    const soundSha = await sha256b64(ogg);
-    const oggCheck = await verifyOgg(ogg);
-    log(oggCheck.ok ? "info" : "error", "audio:ogg", { bytes: ogg.length, paquetes: packets.length, preSkip, config, verificacion: oggCheck, soundSha256: soundSha });
-    if (!oggCheck.ok) throw new Error("El audio generado no se puede reproducir: " + oggCheck.error);
+    let ogg = null, soundSha = null, nch = 0, bitrate = 0;
+    if (!silent) {
+      prog(T("conv.extractingAudio"), 0);
+      // Un audio aparte se corta donde el usuario quiera: se suaviza el corte para evitar clics.
+      const pcm = await extractAudio(A.file, A.start, A.dur, A.file !== an.visual.file ? 8 : 0, stereo);
+      nch = pcm.length;
+      const ap = audioPlan(A.dur, nch);
+      bitrate = ap.bitrate;
+      if (!ap.fits) throw new Error(T("conv.audioTooLong", { sec: Math.round(A.dur), min: ap.maxMinutes }));
+      checkAbort(signal);
+      prog(T("conv.encodingAudio"), 0.05);
+      const { packets, preSkip, config } = await encodeOpus(pcm, bitrate);
+      ogg = buildOggOpus(packets, preSkip, pcm[0].length, nch);
+      if (ogg.length > MAX_AUDIO_BYTES) throw new Error(T("conv.audioTooBig", { kb: Math.round(ogg.length / 1000) }));
+      soundSha = await sha256b64(ogg);
+      const oggCheck = await verifyOgg(ogg);
+      log(oggCheck.ok ? "info" : "error", "audio:ogg", { bytes: ogg.length, paquetes: packets.length, preSkip, config, verificacion: oggCheck, soundSha256: soundSha });
+      if (!oggCheck.ok) throw new Error(T("conv.audioUnplayable", { msg: oggCheck.error }));
+    }
 
-    const exifMeta = await stickerMeta({ packName, publisher, soundSha });
+    const exifMeta = await stickerMeta(silent ? { packName, publisher } : { packName, publisher, soundSha });
     const w = await encodeWebp(an, side, fps, exifMeta, { onProgress: prog, signal, syncMs, still });
     const info = {
       tipo: an.visual.kind, ajuste: an.fit,
-      duracion: dur, duracionAudio: A.dur, segundosAudio: Math.max(1, Math.round(A.dur)),
+      duracion: dur, duracionAudio: silent ? null : A.dur, segundosAudio: silent ? 0 : Math.max(1, Math.round(A.dur)),
       fps: an.visual.kind === "image" ? null : w.fps, calidad: w.q, lado: w.side, cuadros: w.frames, isAnimated: !still,
       compensacionMs: syncMs, webpBytes: w.bytes.length, estimado: cell && cell.est,
-      oggBytes: ogg.length, audioKbps: Math.round(bitrate / 1000), soundSha256: soundSha, paquete: exifMeta["sticker-pack-name"] || "", autor: exifMeta["sticker-pack-publisher"] || "",
+      oggBytes: silent ? 0 : ogg.length, audioKbps: silent ? 0 : Math.round(bitrate / 1000), canalesAudio: nch, soundSha256: soundSha || "",
+      paquete: exifMeta["sticker-pack-name"] || "", autor: exifMeta["sticker-pack-publisher"] || "",
+      sinAudio: silent,
       msTotal: Math.round(performance.now() - t0),
     };
     log("info", "crear:resultado", info);
-    prog("Listo", 1);
-    return { webp: new Blob([w.bytes], { type: "image/webp" }), ogg: new Blob([ogg], { type: "audio/ogg; codecs=opus" }), info };
+    prog(T("conv.done"), 1);
+    return { webp: new Blob([w.bytes], { type: "image/webp" }), ogg: ogg ? new Blob([ogg], { type: "audio/ogg; codecs=opus" }) : null, info };
   }
 
   // Atajo (pruebas): analizar + elegir (automático o fijo) + crear.
-  async function convert({ file, start = 0, duration, mode = "ajustar", visual, audio, fit, still = false, syncMs = 0, side = "auto", fps = "auto", onProgress, signal }) {
+  async function convert({ file, start = 0, duration, mode = "ajustar", visual, audio, fit, still = false, stereo = false, syncMs = 0, side = "auto", fps = "auto", onProgress, signal }) {
     const an = await analyze({ file, start, duration, mode, visual, audio, fit, onProgress, signal });
     try {
       let c = an.auto;
@@ -946,8 +993,8 @@
         const ok = an.cells.filter((x) => (side === "auto" || x.side === +side) && (fps === "auto" || x.fps === +fps) && x.estado !== "no" && x.estado !== "fuera");
         c = ok.sort((x, y) => y.score - x.score)[0];
       }
-      if (!c) throw new Error("Ninguna combinación cabe en 1 MB para este tramo");
-      const r = await create(an, { side: c.side, fps: c.fps, syncMs, still, onProgress, signal });
+      if (!c) throw new Error(T("conv.noComboFits"));
+      const r = await create(an, { side: c.side, fps: c.fps, syncMs, still, stereo, onProgress, signal });
       r.analysis = { auto: an.auto, cells: an.cells, ms: an.ms, captureFps: an.captureFps, captureSide: an.captureSide };
       return r;
     } finally {
@@ -980,7 +1027,8 @@
   WAAS.analyze = analyze;
   WAAS.retagWebp = retagWebp;
   WAAS.create = create;
+  WAAS.audioPlan = audioPlan;
   WAAS.release = release;
-  WAAS.limits = { SIDE, MAX_STICKER_BYTES, MAX_AUDIO_BYTES, SIDES, FPS_LIST };
+  WAAS.limits = { SIDE, MAX_STICKER_BYTES, MAX_SILENT_STICKER_BYTES, MAX_AUDIO_BYTES, SIDES, FPS_LIST };
   WAAS._internals = { buildOggOpus, buildAnimatedWebp, buildStillWebp, fitTimeline, exifWhatsApp, readChunks, plan, sha256b64, score };
 })();
